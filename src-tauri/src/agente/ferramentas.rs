@@ -5,7 +5,10 @@ use serde_json::{json, Value};
 
 use super::motor::{Chamada, Declaracao, Retorno};
 use super::travas;
-use crate::sistema::{App, Elemento, Papel, Sistema};
+use crate::sistema::{Alvo, App, Elemento, Papel, Ponto, Sistema};
+
+/// Mostra onde a próxima ação vai acontecer, antes de ela acontecer.
+pub type Apontar<'a> = dyn Fn(Option<Ponto>) + 'a;
 
 const LIMITE_DE_TEXTO: usize = 5_000;
 const LIMITE_POR_ELEMENTO: usize = 500;
@@ -60,14 +63,16 @@ fn objeto(propriedades: Value) -> Value {
 /// Executa as chamadas do modelo, sempre passando pelas travas.
 pub struct Maos<'a> {
     sistema: &'a dyn Sistema,
+    apontar: &'a Apontar<'a>,
     /// Fixo durante o pedido: se a pessoa trocar de janela, o texto não vai parar em outro app.
     alvo: Option<App>,
 }
 
 impl<'a> Maos<'a> {
-    pub fn novas(sistema: &'a dyn Sistema) -> Self {
+    pub fn novas(sistema: &'a dyn Sistema, apontar: &'a Apontar<'a>) -> Self {
         Self {
             sistema,
+            apontar,
             alvo: sistema.app_em_uso(),
         }
     }
@@ -98,7 +103,9 @@ impl<'a> Maos<'a> {
         match ferramenta {
             Ferramenta::AbrirApp { nome } => self.abrir(&nome),
             Ferramenta::NovoDocumento {} => {
-                self.sistema.novo_documento(self.janela()?)?;
+                let app = self.janela()?;
+                self.mostrar(Alvo::NovoDocumento(app));
+                self.sistema.novo_documento(app)?;
                 Ok("Documento em branco pronto.".into())
             }
             Ferramenta::EscreverTexto { texto } => {
@@ -107,7 +114,9 @@ impl<'a> Maos<'a> {
                         "O texto precisa ter de 1 a {LIMITE_DE_TEXTO} letras."
                     ));
                 }
-                self.sistema.escrever(self.janela()?, &texto)?;
+                let app = self.janela()?;
+                self.mostrar(Alvo::Escrever(app));
+                self.sistema.escrever(app, &texto)?;
                 Ok("Texto escrito e conferido.".into())
             }
             Ferramenta::LerJanela {} => {
@@ -121,10 +130,15 @@ impl<'a> Maos<'a> {
         travas::conferir_app(nome, "")?;
         let instalado = self.sistema.achar_app(nome)?;
         travas::conferir_app(&instalado.nome, &instalado.identificador)?;
+        self.mostrar(Alvo::Abrir(&instalado));
         let app = self.sistema.abrir_app(&instalado)?;
         let aviso = format!("{} está aberto.", app.nome);
         self.alvo = Some(app);
         Ok(aviso)
+    }
+
+    fn mostrar(&self, alvo: Alvo) {
+        (self.apontar)(self.sistema.onde(alvo));
     }
 
     fn janela(&self) -> Result<&App, String> {

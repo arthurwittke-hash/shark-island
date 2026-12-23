@@ -3,8 +3,11 @@
 use std::ffi::c_void;
 use std::ptr::{null, NonNull};
 
+use crate::sistema::Ponto;
 use objc2_application_services::{AXError, AXUIElement, AXValue, AXValueType};
-use objc2_core_foundation::{CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFString, CFType};
+use objc2_core_foundation::{
+    CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFString, CFType, CGPoint, CGSize,
+};
 
 /// Um app travado não pode travar a pílula junto.
 const PRAZO_DE_RESPOSTA_S: f32 = 2.0;
@@ -81,6 +84,25 @@ impl Nativo {
                 .value(AXValueType::CFRange, destino)
         };
         lido.then_some(trecho)
+    }
+
+    /// O meio do elemento na tela, se o app informar onde ele está.
+    pub fn centro(&self) -> Option<Ponto> {
+        let canto: CGPoint = self.medida("AXPosition", AXValueType::CGPoint)?;
+        let tamanho: CGSize = self.medida("AXSize", AXValueType::CGSize)?;
+        (tamanho.width > 0.0 && tamanho.height > 0.0).then_some(Ponto {
+            x: canto.x + tamanho.width / 2.0,
+            y: canto.y + tamanho.height / 2.0,
+        })
+    }
+
+    /// `T` precisa ser a estrutura que `tipo` descreve.
+    fn medida<T: Default>(&self, nome: &'static str, tipo: AXValueType) -> Option<T> {
+        let valor = self.atributo(nome)?;
+        let mut medida = T::default();
+        let destino = NonNull::from(&mut medida).cast::<c_void>();
+        let lido = unsafe { valor.downcast_ref::<AXValue>()?.value(tipo, destino) };
+        lido.then_some(medida)
     }
 
     pub fn selecionar(&self, mut trecho: CFRange) -> bool {

@@ -21,6 +21,21 @@ pub struct App {
     pub processo: i32,
 }
 
+/// Ponto na tela, em pontos, a partir do canto de cima à esquerda da tela principal.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ponto {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// Onde uma ação vai acontecer.
+#[derive(Clone, Copy)]
+pub enum Alvo<'a> {
+    Abrir(&'a Instalado),
+    NovoDocumento(&'a App),
+    Escrever(&'a App),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Papel {
     Titulo,
@@ -49,4 +64,6 @@ pub trait Sistema {
     /// Insere no ponto do cursor, sem apagar nada e sem apertar teclas.
     fn escrever(&self, app: &App, texto: &str) -> Result<(), String>;
     fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String>;
+    /// `None` quando não dá para saber: nunca é um palpite.
+    fn onde(&self, alvo: Alvo) -> Option<Ponto>;
 }

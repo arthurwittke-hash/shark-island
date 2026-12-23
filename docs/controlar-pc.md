@@ -31,6 +31,12 @@ tccutil reset Accessibility com.sharkisland.app
 
 Ele também pode perguntar se o app ainda pode ler a chave.
 
+## O cursor do tubarão
+
+Antes de abrir um app, criar um documento ou escrever, o cursor azul vai até o lugar. Ele é só um
+desenho: não mexe no seu mouse, e os seus cliques passam por ele. Quando o app não sabe a posição
+(um app fora do Dock, por exemplo), o cursor espera perto da pílula.
+
 ## Modelo e limites
 
 - Modelo: `gemini-helium`, grátis para texto e com function calling.

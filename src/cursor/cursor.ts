@@ -4,10 +4,12 @@ import { elemento } from '../pilula/elemento';
 import { duracao, posicao, type Ponto } from './movimento';
 import './cursor.css';
 
-/** Um passeio: sai de perto da pílula, clica em cada alvo e volta. */
+/** Vai a cada alvo e clica. Sem alvos e sem fim, espera perto da pílula. */
 export interface Passeio {
   casa: Ponto;
   alvos: Ponto[];
+  /** Depois dos alvos, voltar para a pílula e sumir. */
+  fim: boolean;
 }
 
 /** A pílula com o tubarão repete o caminho da seta com este atraso. */
@@ -22,8 +24,11 @@ const tubarao = elemento('tubarao');
 const anel = elemento('anel');
 const reduzirMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Um passeio novo abandona o anterior. */
-let vez = 0;
+/** `null` enquanto o cursor está escondido. */
+let atual: Ponto | null = null;
+/** Passeios chegam um depois do outro e são feitos nessa ordem. */
+let fila = Promise.resolve();
+let pendentes = 0;
 
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
 const mover = (alvo: HTMLElement, { x, y }: Ponto) => (alvo.style.translate = `${x}px ${y}px`);
@@ -42,11 +47,9 @@ function deslizar(de: Ponto, para: Ponto): Promise<void> {
   const total = duracao(de, para) + ATRASO_DA_PILULA_MS;
   return new Promise((pronto) => {
     let inicio: number | undefined;
-    const minhaVez = vez;
     const quadro = (agora: number) => {
       inicio ??= agora;
       const tempo = agora - inicio;
-      if (minhaVez !== vez) return pronto();
       mover(seta, posicao(de, para, tempo));
       mover(tubarao, posicao(de, para, tempo - ATRASO_DA_PILULA_MS));
       if (tempo < total) requestAnimationFrame(quadro);
@@ -78,22 +81,36 @@ function clicar(ponto: Ponto): void {
   if (!calmo) desenho.animate([{ scale: 1 }, { scale: 0.82 }, { scale: 1 }], { duration: 200, easing: 'ease-in-out' });
 }
 
-async function passear({ casa, alvos }: Passeio): Promise<void> {
-  const minhaVez = ++vez;
-  colocar(casa);
-  await aparecer(true);
-  let atual = casa;
-  for (const alvo of [...alvos, casa]) {
-    if (minhaVez !== vez) return;
-    await ir(atual, alvo);
-    atual = alvo;
-    if (alvo === casa) break;
+async function irAte(destino: Ponto): Promise<void> {
+  if (!atual) return;
+  if (atual.x !== destino.x || atual.y !== destino.y) await ir(atual, destino);
+  atual = destino;
+}
+
+async function passear({ casa, alvos, fim }: Passeio): Promise<void> {
+  // Um pedido que não fez nada não precisa mostrar o cursor só para recolher.
+  if (!atual && !(fim && alvos.length === 0)) {
+    atual = casa;
+    colocar(casa);
+    await aparecer(true);
+  }
+  for (const alvo of alvos) {
+    await irAte(alvo);
     clicar(alvo);
     await esperar(PAUSA_APOS_CLIQUE_MS);
   }
-  if (minhaVez !== vez) return;
+  if (alvos.length === 0 || fim) await irAte(casa);
+  if (!fim) return;
   await aparecer(false);
-  if (minhaVez === vez) await invoke('recolher_cursor');
+  atual = null;
+  // Se já há outro passeio na fila, a janela continua.
+  if (pendentes === 1) await invoke('recolher_cursor');
 }
 
-void listen<Passeio>('passeio', ({ payload }) => void passear(payload));
+void listen<Passeio>('passeio', ({ payload }) => {
+  pendentes += 1;
+  fila = fila
+    .then(() => passear(payload))
+    .catch((erro) => invoke('registrar_erro', { mensagem: `cursor: ${erro}` }))
+    .then(() => void (pendentes -= 1));
+});

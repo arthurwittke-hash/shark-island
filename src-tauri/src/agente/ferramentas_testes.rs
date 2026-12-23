@@ -12,7 +12,7 @@ pub struct Falso {
 }
 
 impl Falso {
-    fn anotar(&self, acao: String) {
+    pub fn anotar(&self, acao: String) {
         self.feito.borrow_mut().push(acao);
     }
 }
@@ -51,6 +51,9 @@ impl Sistema for Falso {
     fn ler_janela(&self, _: &App) -> Result<Vec<Elemento>, String> {
         Ok(self.janela.clone())
     }
+    fn onde(&self, alvo: Alvo) -> Option<Ponto> {
+        matches!(alvo, Alvo::Escrever(_)).then_some(Ponto { x: 1.0, y: 2.0 })
+    }
 }
 
 pub fn chamada(nome: &str, argumentos: Value) -> Chamada {
@@ -64,7 +67,15 @@ pub fn chamada(nome: &str, argumentos: Value) -> Chamada {
 #[test]
 fn trabalha_no_app_que_abriu() {
     let falso = Falso::default();
-    let mut maos = Maos::novas(&falso);
+    let apontar = |ponto: Option<Ponto>| {
+        let onde = if ponto.is_some() {
+            "no alvo"
+        } else {
+            "na pílula"
+        };
+        falso.anotar(format!("cursor {onde}"));
+    };
+    let mut maos = Maos::novas(&falso, &apontar);
     for passo in [
         chamada("abrir_app", json!({ "nome": "Notas" })),
         chamada("novo_documento", json!({})),
@@ -72,10 +83,15 @@ fn trabalha_no_app_que_abriu() {
     ] {
         assert!(maos.atender(passo).resultado.is_ok());
     }
-    assert_eq!(
-        *falso.feito.borrow(),
-        ["abrir Notas", "novo em Notas", "escrever oi em Notas"]
-    );
+    let esperado = [
+        "cursor na pílula",
+        "abrir Notas",
+        "cursor na pílula",
+        "novo em Notas",
+        "cursor no alvo",
+        "escrever oi em Notas",
+    ];
+    assert_eq!(*falso.feito.borrow(), esperado);
 }
 
 #[test]
@@ -84,7 +100,8 @@ fn as_travas_valem_antes_de_qualquer_acao() {
         em_uso: Some(app("Terminal")),
         ..Falso::default()
     };
-    let mut maos = Maos::novas(&falso);
+    let apontar = |_: Option<Ponto>| falso.anotar("cursor".into());
+    let mut maos = Maos::novas(&falso, &apontar);
     for passo in [
         chamada("abrir_app", json!({ "nome": "Nubank" })),
         chamada("escrever_texto", json!({ "texto": "ls" })),
@@ -114,7 +131,7 @@ fn a_leitura_sai_sem_segredos() {
         ],
         ..Falso::default()
     };
-    let lido = Maos::novas(&falso)
+    let lido = Maos::novas(&falso, &|_| {})
         .atender(chamada("ler_janela", json!({})))
         .resultado
         .unwrap();

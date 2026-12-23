@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::agente::gemini::{self, Gemini};
 use crate::agente::motor::Falha;
 use crate::agente::{self, Desfecho, INSTRUCOES};
+use crate::cursor;
 use crate::sistema::{self, cofre};
 
 const SERVICO_NO_COFRE: &str = "com.sharkisland.app.gemini";
@@ -123,7 +124,7 @@ pub fn controlar_pc(
     if pedido.is_empty() || pedido.chars().count() > LIMITE_DE_LETRAS {
         return Err(Falha::PedidoInvalido);
     }
-    if !aviso_aceito(app) {
+    if !aviso_aceito(app.clone()) {
         return Err(Falha::AvisoPendente);
     }
     let chave = controle.chave()?.ok_or(Falha::SemChave)?;
@@ -132,7 +133,10 @@ pub fn controlar_pc(
     }
     let _vez = Vez::pegar(&controle.trabalhando).ok_or(Falha::JaTrabalhando)?;
     let mut motor = Gemini::novo(chave, INSTRUCOES, &agente::declaracoes());
-    agente::executar(pedido, &mut motor, &sistema::Atual)
+    let apontar = |alvo| cursor::apontar(&app, alvo);
+    let desfecho = agente::executar(pedido, &mut motor, &sistema::Atual, &apontar);
+    cursor::encerrar(&app);
+    desfecho
 }
 
 /// Um pedido por vez. Devolve a vez sozinha, mesmo se algo falhar no meio.

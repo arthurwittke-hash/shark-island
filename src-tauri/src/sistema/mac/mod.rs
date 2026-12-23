@@ -2,6 +2,7 @@
 
 mod apps;
 pub mod cofre;
+mod dock;
 mod elemento;
 mod janela;
 
@@ -12,7 +13,7 @@ use objc2_application_services::{
 };
 use objc2_core_foundation::{CFBoolean, CFDictionary};
 
-use super::{App, Elemento, Instalado, Sistema};
+use super::{Alvo, App, Elemento, Instalado, Ponto, Sistema};
 
 const PAGINA_DA_PERMISSAO: &str =
     "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility";
@@ -42,6 +43,14 @@ impl Sistema for Mac {
 
     fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String> {
         janela::ler(app)
+    }
+
+    fn onde(&self, alvo: Alvo) -> Option<Ponto> {
+        match alvo {
+            Alvo::Abrir(app) => dock::icone(app),
+            Alvo::NovoDocumento(app) => janela::onde_criar(app),
+            Alvo::Escrever(app) => janela::onde_escrever(app),
+        }
     }
 }
 

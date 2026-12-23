@@ -7,7 +7,7 @@ use objc2_core_foundation::CFRange;
 
 use super::elemento::Nativo;
 use crate::agente::campo_sigiloso;
-use crate::sistema::{App, Elemento, Papel};
+use crate::sistema::{App, Elemento, Papel, Ponto};
 
 const ESPERA_MAXIMA: Duration = Duration::from_secs(6);
 const ENTRE_TENTATIVAS: Duration = Duration::from_millis(100);
@@ -20,10 +20,10 @@ const SO_COMMAND: i64 = 0;
 /// Aciona o item de menu com o atalho Command + N, em qualquer idioma.
 pub fn novo_documento(app: &App) -> Result<(), String> {
     let nativo = Nativo::do_app(app.processo);
-    let item = esperar(|| {
+    let (_, item) = esperar(|| {
         nativo
             .elemento("AXMenuBar")
-            .and_then(|barra| item_novo(&barra))
+            .and_then(|barra| menu_novo(&barra))
     })
     .ok_or_else(|| format!("{} não tem a opção de criar um documento novo.", app.nome))?;
     if !item.acionar() {
@@ -34,17 +34,39 @@ pub fn novo_documento(app: &App) -> Result<(), String> {
         .ok_or_else(|| format!("{} não mostrou um documento em branco.", app.nome))
 }
 
-fn item_novo(barra: &Nativo) -> Option<Nativo> {
-    barra
-        .filhos()
-        .iter()
-        .flat_map(Nativo::filhos)
-        .flat_map(|menu| menu.filhos())
-        .find(|item| {
-            item.texto("AXMenuItemCmdChar").as_deref() == Some("N")
-                && item.numero("AXMenuItemCmdModifiers") == Some(SO_COMMAND)
-                && item.ligado("AXEnabled") != Some(false)
-        })
+/// Onde está o menu que tem o "Novo". O item em si só existe na tela com o menu aberto.
+pub fn onde_criar(app: &App) -> Option<Ponto> {
+    let nativo = Nativo::do_app(app.processo);
+    let (menu, _) = esperar(|| {
+        nativo
+            .elemento("AXMenuBar")
+            .and_then(|barra| menu_novo(&barra))
+    })?;
+    menu.centro()
+}
+
+pub fn onde_escrever(app: &App) -> Option<Ponto> {
+    let nativo = Nativo::do_app(app.processo);
+    let campo = esperar(|| campo_com_cursor(&nativo))?;
+    (!campo.eh_senha()).then(|| campo.centro())?
+}
+
+/// O menu da barra e, dentro dele, o item com o atalho Command + N.
+fn menu_novo(barra: &Nativo) -> Option<(Nativo, Nativo)> {
+    barra.filhos().into_iter().find_map(|menu| {
+        let item = menu
+            .filhos()
+            .iter()
+            .flat_map(Nativo::filhos)
+            .find(eh_novo)?;
+        Some((menu, item))
+    })
+}
+
+fn eh_novo(item: &Nativo) -> bool {
+    item.texto("AXMenuItemCmdChar").as_deref() == Some("N")
+        && item.numero("AXMenuItemCmdModifiers") == Some(SO_COMMAND)
+        && item.ligado("AXEnabled") != Some(false)
 }
 
 fn campo_vazio(app: &Nativo) -> Option<Nativo> {

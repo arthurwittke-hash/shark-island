@@ -5,7 +5,7 @@ pub mod gemini;
 pub mod motor;
 mod travas;
 
-pub use ferramentas::declaracoes;
+pub use ferramentas::{declaracoes, Apontar};
 pub use travas::campo_sigiloso;
 
 use std::collections::BTreeMap;
@@ -41,8 +41,9 @@ pub fn executar(
     pedido: String,
     motor: &mut dyn Motor,
     sistema: &dyn Sistema,
+    apontar: &Apontar,
 ) -> Result<Desfecho, Falha> {
-    let mut maos = Maos::novas(sistema);
+    let mut maos = Maos::novas(sistema, apontar);
     let mut entrada = Entrada::Pedido(pedido);
     let mut funcionou = BTreeMap::new();
     for _ in 0..MAXIMO_DE_PASSOS {
@@ -104,7 +105,7 @@ mod testes {
             Passo::Fim("Escrevi oi.".into()),
         ]);
         let falso = Falso::default();
-        let resposta = executar("escreva oi".into(), &mut motor, &falso);
+        let resposta = executar("escreva oi".into(), &mut motor, &falso, &|_| {});
         let esperada = Desfecho {
             resposta: "Escrevi oi.".into(),
             cumprido: true,
@@ -132,7 +133,7 @@ mod testes {
                 .map(|c| Passo::Chamadas(vec![c]))
                 .collect();
             passos.push(Passo::Fim("Feito!".into()));
-            let desfecho = executar("x".into(), &mut roteiro(passos), &Falso::default());
+            let desfecho = executar("x".into(), &mut roteiro(passos), &Falso::default(), &|_| {});
             assert_eq!(desfecho.unwrap().cumprido, esperado);
         }
     }
@@ -140,7 +141,7 @@ mod testes {
     #[test]
     fn desiste_de_um_modelo_que_nao_termina() {
         let mut motor = roteiro(Vec::new());
-        let resposta = executar("x".into(), &mut motor, &Falso::default());
+        let resposta = executar("x".into(), &mut motor, &Falso::default(), &|_| {});
         assert_eq!(resposta, Err(Falha::PassosDemais));
         assert_eq!(motor.recebido.len(), MAXIMO_DE_PASSOS);
     }

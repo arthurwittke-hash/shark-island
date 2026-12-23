@@ -71,4 +71,6 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 - **O emoji 🦈 aqui é um pedido explícito**, apesar da regra de não usar emoji no resto da interface.
 - **A mola é calculada pelo tempo**, para o movimento sempre terminar entre 250 e 450 ms.
 - **Com "Reduzir movimento"**, o cursor esmaece num ponto e aparece no outro, sem curva nem encolher.
-- **Ligar o cursor às ações reais fica para depois** da aprovação da demonstração.
+- **Nas ações reais**, ele aponta para o ícone no Dock ao abrir um app, para o menu que tem "Novo" e para o campo onde vai escrever. Sem a posição, espera perto da pílula.
+- **A ação só vem 750 ms depois**, tempo de o cursor chegar. As travas são conferidas antes de ele se mexer.
+- **Ler a janela não move o cursor**: nada muda no Mac.
