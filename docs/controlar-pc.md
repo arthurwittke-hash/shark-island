@@ -18,12 +18,18 @@ Se o Google pedir para verificar a conta, siga o aviso do próprio AI Studio.
 1. Abra a pílula e clique em **Controlar PC**, ou use Control + Option + S.
 2. Leia o aviso e clique em **Entendi**.
 3. Cole a chave e aperte Enter. Ela só é guardada se o Google aceitar.
-4. Clique em **Abrir Ajustes** e ligue **Shark Island** em Acessibilidade.
+4. Clique em **Abrir Ajustes** e ligue **Shark Island** em Acessibilidade. Se ele não estiver na lista,
+   clique em **+** e escolha o app.
 5. Volte à pílula, clique em **Já liguei** e escreva o pedido.
 
 O app ainda não tem um certificado da Apple. Por isso, a cada versão nova o macOS esquece a
-permissão: remova o Shark Island da lista de Acessibilidade e ligue de novo. Ele também pode
-perguntar se o app ainda pode ler a chave.
+permissão, mesmo que ela pareça ligada. Para limpar a antiga e ligar de novo:
+
+```bash
+tccutil reset Accessibility com.sharkisland.app
+```
+
+Ele também pode perguntar se o app ainda pode ler a chave.
 
 ## Modelo e limites
 

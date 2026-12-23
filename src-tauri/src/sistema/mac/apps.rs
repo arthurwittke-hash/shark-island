@@ -165,8 +165,10 @@ pub fn em_uso() -> Option<App> {
 
 /// Só para endereços fixos do nosso código.
 pub fn abrir_pagina(endereco: &'static str) {
-    if let Some(endereco) = NSURL::URLWithString(&NSString::from_str(endereco)) {
-        NSWorkspace::sharedWorkspace().openURL(&endereco);
+    let abriu = NSURL::URLWithString(&NSString::from_str(endereco))
+        .is_some_and(|url| NSWorkspace::sharedWorkspace().openURL(&url));
+    if !abriu {
+        log::error!("o macOS não abriu {endereco}");
     }
 }
 

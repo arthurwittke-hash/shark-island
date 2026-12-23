@@ -14,6 +14,9 @@ use objc2_core_foundation::{CFBoolean, CFDictionary};
 
 use super::{App, Elemento, Instalado, Sistema};
 
+const PAGINA_DA_PERMISSAO: &str =
+    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility";
+
 pub struct Mac;
 
 impl Sistema for Mac {
@@ -47,10 +50,12 @@ pub fn tem_permissao() -> bool {
     unsafe { AXIsProcessTrusted() }
 }
 
-/// Mostra o pedido do próprio macOS. Quem concede é a pessoa, nos Ajustes.
+/// Põe o app na lista e abre a página dela. Quem concede é a pessoa.
+/// Só o aviso do macOS não basta: depois de uma recusa ele deixa de aparecer.
 pub fn pedir_permissao() {
     let opcoes = unsafe {
         CFDictionary::from_slices(&[kAXTrustedCheckOptionPrompt], &[CFBoolean::new(true)])
     };
     unsafe { AXIsProcessTrustedWithOptions(Some(opcoes.as_opaque())) };
+    abrir_pagina(PAGINA_DA_PERMISSAO);
 }
