@@ -57,6 +57,6 @@ export function criarLuzes(): Object3D[] {
   principal.position.set(0.5, 3, 1.4);
   const contraluz = new DirectionalLight(0x6fc4ec, 2.2);
   contraluz.position.set(-1.5, 1.2, -3);
-  const preenchimento = new HemisphereLight(0x8fd0ee, 0x08263c, 1.5);
+  const preenchimento = new HemisphereLight(0x8fd0ee, 0x0c3350, 1.9);
   return [principal, contraluz, preenchimento];
 }

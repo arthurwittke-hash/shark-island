@@ -12,6 +12,8 @@ const BYTES_DO_TOKEN: usize = 32;
 const NOME_DO_ARQUIVO: &str = "conexao.curl";
 pub const CABECALHO: &str = "X-Shark-Token";
 pub const CAMINHO: &str = "/evento";
+/// Abre a pílula, como o clique. Usado pela demonstração.
+pub const CAMINHO_ABRIR: &str = "/abrir";
 
 pub struct Token(String);
 

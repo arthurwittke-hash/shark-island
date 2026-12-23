@@ -38,7 +38,7 @@ pub fn criar(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn exibir(app: &AppHandle) {
+pub fn exibir(app: &AppHandle) {
     if let Some(painel) = painel::obter(app) {
         painel.order_front_regardless();
     }

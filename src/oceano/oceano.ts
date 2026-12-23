@@ -39,6 +39,8 @@ export class Oceano {
   private tempo = 0;
   private ultimo = 0;
   private humor: Humor = 'calmo';
+  /** A pose final depende do tamanho do quadro, então o salto espera o próximo desenho. */
+  private saltarPose = false;
   private readonly tubarao = new Tubarao();
   private readonly comportamento = new Comportamento();
   /** Termina quando o tubarão está na água. Falha se o modelo não carregar. */
@@ -85,7 +87,7 @@ export class Oceano {
   mudarHumor(humor: Humor, saltar: boolean): void {
     this.humor = humor;
     this.comportamento.mudarHumor(humor);
-    if (saltar) this.comportamento.saltar();
+    this.saltarPose ||= saltar;
   }
 
   /** `parado` desenha o mesmo instante, para quem pediu menos movimento. */
@@ -105,6 +107,8 @@ export class Oceano {
     const alcance = alcanceVisivel(quadro, escala);
     this.uniformes.uAlcance.value.set(alcance, quadro.altura / 2 / escala);
     this.uniformes.uLinha.value = linhaDaAgua(quadro, faixa);
+    if (this.saltarPose) this.comportamento.saltar(alcance);
+    this.saltarPose = false;
     this.tubarao.acompanhar(this.comportamento.corpo);
     this.recortar(quadro);
     this.renderizador.render(this.cena, this.camera);

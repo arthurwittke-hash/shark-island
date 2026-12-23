@@ -1,42 +1,56 @@
 /** Laço de desenho com teto de quadros. Parado, não gasta nada. */
 
-const QUADROS_REPOUSO = 30;
-const QUADROS_ATIVIDADE = 60;
+const QUADROS_POR_SEGUNDO = { repouso: 30, atividade: 60 };
 /** O navegador não entrega quadros em intervalos exatos. */
 const FOLGA_MS = 4;
+/** Um quadro de tela: em repouso, o laço dorme e acorda só para o quadro que vai usar. */
+const QUADRO_DE_TELA_MS = 1000 / 60;
 
 export type Cadencia = 'parado' | 'repouso' | 'atividade';
 
 export class Ritmo {
   private cadencia: Cadencia = 'parado';
   private pedido = 0;
+  private soneca = 0;
   private ultimo = 0;
 
   constructor(private readonly quadro: (agora: number) => void) {}
 
   mudar(cadencia: Cadencia): void {
+    if (cadencia === this.cadencia) return;
     this.cadencia = cadencia;
-    if (cadencia === 'parado') {
-      cancelAnimationFrame(this.pedido);
-      this.pedido = 0;
-    } else if (!this.pedido) {
-      this.pedido = requestAnimationFrame(this.passo);
-    }
+    this.cancelar();
+    if (cadencia !== 'parado') this.pedir();
   }
 
   /** Um quadro avulso, para mostrar uma mudança sem ligar o laço. */
   umQuadro(): void {
-    if (!this.pedido) requestAnimationFrame((agora) => this.quadro(agora / 1000));
+    if (this.cadencia === 'parado') requestAnimationFrame((agora) => this.quadro(agora / 1000));
+  }
+
+  private pedir(): void {
+    this.pedido = requestAnimationFrame(this.passo);
+  }
+
+  private cancelar(): void {
+    cancelAnimationFrame(this.pedido);
+    clearTimeout(this.soneca);
   }
 
   private readonly passo = (agora: number): void => {
-    this.pedido = requestAnimationFrame(this.passo);
-    if (agora - this.ultimo < intervalo(this.cadencia) - FOLGA_MS) return;
+    this.agendarProximo();
+    if (this.cadencia === 'parado') return;
+    if (agora - this.ultimo < 1000 / QUADROS_POR_SEGUNDO[this.cadencia] - FOLGA_MS) return;
     this.ultimo = agora;
     this.quadro(agora / 1000);
   };
-}
 
-function intervalo(cadencia: Cadencia): number {
-  return 1000 / (cadencia === 'repouso' ? QUADROS_REPOUSO : QUADROS_ATIVIDADE);
+  private agendarProximo(): void {
+    if (this.cadencia === 'repouso') {
+      const dormir = 1000 / QUADROS_POR_SEGUNDO.repouso - QUADRO_DE_TELA_MS;
+      this.soneca = window.setTimeout(() => this.pedir(), dormir);
+    } else {
+      this.pedir();
+    }
+  }
 }

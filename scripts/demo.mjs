@@ -13,6 +13,9 @@ const ENTRE_TENTATIVAS_MS = 250;
 const ferramenta = (tool_name, tool_input = {}) => ({ hook_event_name: 'PreToolUse', tool_name, tool_input });
 const evento = (hook_event_name) => ({ hook_event_name });
 
+/** Faz o papel do clique, que abre a pílula. */
+const ABRIR = null;
+
 const ROTEIRO = [
   [evento('UserPromptSubmit'), 2500],
   [ferramenta('Read', { file_path: '/demo/src/main.ts' }), 2500],
@@ -24,23 +27,28 @@ const ROTEIRO = [
   [evento('PermissionRequest'), 6000],
   [evento('PostToolUse'), 500],
   [ferramenta('WebSearch'), 2500],
-  [evento('Stop'), 7000],
+  [ABRIR, 5000],
+  [evento('Stop'), 9000],
 ];
 
 const { url, cabecalho } = await conectarAoApp();
-for (const [corpo, pausa] of ROTEIRO) {
-  console.log(corpo.tool_name ?? corpo.hook_event_name);
-  await fetch(url, {
-    method: 'POST',
-    headers: cabecalho,
-    body: JSON.stringify({ session_id: 'demo', cwd: '/demo/shark-island', ...corpo }),
-  });
+for (const [passo, pausa] of ROTEIRO) {
+  console.log(passo?.tool_name ?? passo?.hook_event_name ?? 'Pílula aberta');
+  await enviar(passo);
   await esperar(pausa);
 }
 console.log('Fim. A pílula volta ao repouso. Clique nela para ver as últimas ações.');
 
+async function enviar(passo) {
+  const corpo = JSON.stringify({ session_id: 'demo', cwd: '/demo/shark-island', ...passo });
+  const destino = passo === ABRIR ? new URL('/abrir', url) : url;
+  const { ok, status } = await fetch(destino, { method: 'POST', headers: cabecalho, body: corpo });
+  if (!ok) throw new Error(`O app recusou o evento (${status}).`);
+}
+
 async function conectarAoApp() {
-  if (!existsSync(CONEXAO)) {
+  const aberto = lerConexao();
+  if (!aberto || !(await responde(aberto.url))) {
     if (!existsSync(APP)) {
       console.error('O app ainda não foi montado. Rode antes: ./npm run app');
       process.exit(1);
@@ -64,4 +72,9 @@ function lerConexao() {
   return token ? { url: valor('url'), cabecalho: { [nome]: token } } : null;
 }
 
-const responde = (url) => fetch(url).then(() => true, () => false);
+function responde(url) {
+  return fetch(url).then(
+    () => true,
+    () => false,
+  );
+}

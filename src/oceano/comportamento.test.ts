@@ -62,6 +62,16 @@ describe('comportamento', () => {
     }
   });
 
+  it('com menos movimento, já aparece na pose final e dentro da tela', () => {
+    const tubarao = new Comportamento();
+    tubarao.mudarHumor('chamando');
+    tubarao.saltar(ALCANCE);
+    expect(tubarao.corpo.z).toBeGreaterThan(1.5);
+    tubarao.mudarHumor('calmo');
+    tubarao.saltar(ALCANCE);
+    expect(Math.abs(tubarao.corpo.x)).toBeLessThan(ALCANCE);
+  });
+
   it('se curva para dentro da volta', () => {
     const tubarao = new Comportamento();
     tubarao.mudarHumor('comemorando');

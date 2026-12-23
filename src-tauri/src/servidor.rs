@@ -8,7 +8,9 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager};
 use tiny_http::{Method, Request, Response, Server};
 
+use crate::bandeja;
 use crate::conexao::{self, Token};
+use crate::energia;
 use crate::tradutor::{Novidade, Tradutor};
 
 /// Hooks de escrita trazem o arquivo inteiro. Acima disso, o evento é ignorado.
@@ -40,8 +42,16 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
 
     let app = app.clone();
     std::thread::spawn(move || {
-        atender(&servidor, &token, |novidade| {
-            let _ = app.emit("novidade", novidade);
+        atender(&servidor, &token, |recado| match recado {
+            Recado::Novidade(novidade) => {
+                let _ = app.emit("novidade", novidade);
+            }
+            // Quem pausou não quer ver a pílula abrir sozinha.
+            Recado::Abrir if energia::esta_pausado(&app) => {}
+            Recado::Abrir => {
+                let alvo = app.clone();
+                let _ = app.run_on_main_thread(move || bandeja::exibir(&alvo));
+            }
         });
     });
     Ok(())
@@ -59,14 +69,22 @@ fn escutar() -> Result<(Server, u16), Erro> {
     Ok((servidor, porta))
 }
 
-fn atender(servidor: &Server, token: &Token, mut entregar: impl FnMut(Novidade)) {
+enum Recado {
+    Novidade(Novidade),
+    Abrir,
+}
+
+fn atender(servidor: &Server, token: &Token, mut entregar: impl FnMut(Recado)) {
     let mut tradutor = Tradutor::default();
     for mut pedido in servidor.incoming_requests() {
         let resposta = match receber(&mut pedido, token) {
             Ok(corpo) => {
-                if let Some(novidade) = tradutor.traduzir(&corpo) {
-                    entregar(novidade);
-                }
+                let recado = if pedido.url() == conexao::CAMINHO_ABRIR {
+                    Some(Recado::Abrir)
+                } else {
+                    tradutor.traduzir(&corpo).map(Recado::Novidade)
+                };
+                recado.into_iter().for_each(&mut entregar);
                 204
             }
             Err(codigo) => codigo,
@@ -85,7 +103,8 @@ fn receber(pedido: &mut Request, token: &Token) -> Result<Vec<u8>, u16> {
     if !autorizado {
         return Err(401);
     }
-    if pedido.method() != &Method::Post || pedido.url() != conexao::CAMINHO {
+    let conhecido = [conexao::CAMINHO, conexao::CAMINHO_ABRIR].contains(&pedido.url());
+    if pedido.method() != &Method::Post || !conhecido {
         return Err(404);
     }
     let mut corpo = Vec::new();
@@ -110,11 +129,11 @@ mod testes {
 
     const EVENTO: &str = r#"{"hook_event_name":"Stop","session_id":"a"}"#;
 
-    fn enviar(porta: u16, cabecalho: &str) -> String {
+    fn enviar(porta: u16, caminho: &str, cabecalho: &str) -> String {
         let mut conexao = TcpStream::connect((Ipv4Addr::LOCALHOST, porta)).unwrap();
         write!(
             conexao,
-            "POST /evento HTTP/1.1\r\nHost: x\r\nConnection: close\r\n{cabecalho}Content-Length: {}\r\n\r\n{EVENTO}",
+            "POST {caminho} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n{cabecalho}Content-Length: {}\r\n\r\n{EVENTO}",
             EVENTO.len()
         )
         .unwrap();
@@ -132,14 +151,20 @@ mod testes {
         let (envia, recebe) = mpsc::channel();
         std::thread::spawn(move || atender(&servidor, &token, |n| envia.send(n).unwrap()));
 
-        assert!(enviar(porta, "").starts_with("HTTP/1.1 401"));
-        assert!(enviar(porta, "X-Shark-Token: errado\r\n").starts_with("HTTP/1.1 401"));
+        assert!(enviar(porta, "/evento", "").starts_with("HTTP/1.1 401"));
+        assert!(enviar(porta, "/evento", "X-Shark-Token: errado\r\n").starts_with("HTTP/1.1 401"));
+        assert!(enviar(porta, "/abrir", "").starts_with("HTTP/1.1 401"));
         assert!(recebe.recv_timeout(Duration::from_millis(50)).is_err());
 
         let texto = std::fs::read_to_string(conexao::arquivo_em(&pasta)).unwrap();
         let certo = texto.split('"').find(|t| t.starts_with("X-Shark")).unwrap();
-        assert!(enviar(porta, &format!("{certo}\r\n")).starts_with("HTTP/1.1 204"));
-        assert!(recebe.recv_timeout(Duration::from_secs(1)).is_ok());
+        let certo = format!("{certo}\r\n");
+        let entregue = || recebe.recv_timeout(Duration::from_secs(1)).unwrap();
+        assert!(enviar(porta, "/evento", &certo).starts_with("HTTP/1.1 204"));
+        assert!(matches!(entregue(), Recado::Novidade(_)));
+        assert!(enviar(porta, "/abrir", &certo).starts_with("HTTP/1.1 204"));
+        assert!(matches!(entregue(), Recado::Abrir));
+        assert!(enviar(porta, "/outro", &certo).starts_with("HTTP/1.1 404"));
         let _ = std::fs::remove_dir_all(pasta);
     }
 

@@ -25,6 +25,7 @@ const CENAS = {
   '3-aberta': { eventos: HISTORICO, aberta: true, tempo: 6 },
   '4-preciso-de-voce': { eventos: [{ tipo: 'atencao', frase: 'Preciso de você', icone: 'atencao' }], tempo: 9 },
   '5-sem-notch': { url: '?sem-notch', eventos: [acao], tempo: 6 },
+  '6-menos-movimento': { eventos: HISTORICO, aberta: true, menosMovimento: true },
   'nado-1-calmo': { aberta: true, tempo: 3 },
   'nado-2-trabalhando': { eventos: HISTORICO, aberta: true, tempo: 9.4 },
   'nado-3-chamando': { eventos: [...HISTORICO, { tipo: 'atencao', frase: 'Preciso de você', icone: 'atencao' }], aberta: true, tempo: 12 },
@@ -38,8 +39,20 @@ const navegador = await chromium.launch({ args: ['--use-angle=metal', '--enable-
 mkdirSync(DESTINO, { recursive: true });
 let falhas = 0;
 
-await Promise.all(Object.entries(CENAS).filter(([nome]) => nome.includes(filtro)).map(async ([nome, cena]) => {
-  const pagina = await navegador.newPage({ viewport: TELA, deviceScaleFactor: 2 });
+const escolhidas = Object.entries(CENAS).filter(([nome]) => nome.includes(filtro));
+await Promise.all(escolhidas.map(([nome, cena]) => fotografar(nome, cena)));
+
+await navegador.close();
+await servidor.close();
+console.log(falhas ? `${falhas} erro(s) no console` : `Prints em ${DESTINO}`);
+process.exit(falhas ? 1 : 0);
+
+async function fotografar(nome, cena) {
+  const pagina = await navegador.newPage({
+    viewport: TELA,
+    deviceScaleFactor: 2,
+    reducedMotion: cena.menosMovimento ? 'reduce' : 'no-preference',
+  });
   const reclamar = (texto) => {
     falhas++;
     console.error(`${nome}: ${texto}`);
@@ -53,12 +66,7 @@ await Promise.all(Object.entries(CENAS).filter(([nome]) => nome.includes(filtro)
     if (aberta) window.previa.mostrar();
   }, cena);
   await pagina.waitForTimeout(ESPERA_MOLA_MS);
-  await pagina.evaluate((tempo) => window.previa.congelar?.(tempo), cena.tempo);
+  if (cena.tempo) await pagina.evaluate((tempo) => window.previa.congelar(tempo), cena.tempo);
   await pagina.screenshot({ path: `${DESTINO}${nome}.png` });
   await pagina.close();
-}));
-
-await navegador.close();
-await servidor.close();
-console.log(falhas ? `${falhas} erro(s) no console` : `Prints em ${DESTINO}`);
-process.exit(falhas ? 1 : 0);
+}

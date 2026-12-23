@@ -28,6 +28,8 @@ const RAIO_PASSEIO = { minimo: 0.9, maximo: 4.3, porAlcance: 0.8 };
 const FUNDURA_PASSEIO = { maxima: 2.7, vezesAlcance: 6.5 };
 export const DURACAO_DA_VOLTA = 4.4;
 const RAIO_DA_VOLTA = 0.8;
+/** No fundo da volta ele chega mais perto, para não perder a luz. */
+const APROXIMAR_NA_VOLTA = 0.75;
 
 /** Rapidez com que uma pose vira a outra. */
 const RAPIDEZ_POSICAO = 1.9;
@@ -107,7 +109,7 @@ function voltaElegante(t: number): Pose {
   return {
     x: base.x + RAIO_DA_VOLTA * (atual.x - partida.x),
     y: 0.14 * Math.sin(giro / 2),
-    z: base.z + RAIO_DA_VOLTA * (atual.z - partida.z),
+    z: base.z + RAIO_DA_VOLTA * (atual.z - partida.z) + APROXIMAR_NA_VOLTA * Math.sin(giro / 2),
     rumo,
     inclinacao: -0.12 * Math.sin(giro),
     ritmo: 5.5,
@@ -151,7 +153,8 @@ export class Comportamento {
   }
 
   /** Vai direto à pose final, para quem pediu menos movimento. */
-  saltar(): void {
+  saltar(alcance: number): void {
+    this.alcance = alcance;
     this.sobra = [0, 0, 0];
     this.sobraVelocidade = [0, 0, 0];
     Object.assign(this.corpo, poseIdeal(this.humor, this.t, this.alcance), { curva: 0, rolagem: 0 });

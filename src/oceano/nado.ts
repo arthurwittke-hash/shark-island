@@ -84,8 +84,8 @@ const FRAGMENTO_LUZ = /* glsl */ `
 
 /** Troca a névoa padrão pela cor exata da água atrás do tubarão. */
 const FRAGMENTO_NEVOA = /* glsl */ `
-  const float VISIBILIDADE = 5.5;
-  const float DENSIDADE = 0.46;
+  const float VISIBILIDADE = 5.8;
+  const float DENSIDADE = 0.5;
   float nevoa = 1.0 - exp(-max(0.0, vViewPosition.z - VISIBILIDADE) * DENSIDADE);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, corDaAgua(pontoNaCena()), nevoa);
 `;

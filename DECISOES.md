@@ -36,3 +36,9 @@
 - **O tubarão some na cor exata da água atrás dele**, não numa névoa de cor única.
 - **Em repouso ele cruza por trás da câmera** e aparece de um lado e do outro.
 - **Sem ações no histórico, a pílula aberta é só mar**, sem espaço preto vazio.
+
+## Conferência final
+
+- **A demo abre a pílula pela rota local `/abrir`**, com o mesmo token. Ela só faz o que o clique faz, e é ignorada se o app estiver pausado.
+- **Em repouso o laço dorme entre os quadros**, em vez de acordar a cada quadro da tela.
+- **Na volta do "Terminei" o tubarão passa mais perto**, porque no fundo ele perdia a luz.
