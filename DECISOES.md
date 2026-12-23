@@ -107,3 +107,7 @@ Substitui a primeira ideia, de mandar os pedidos a uma sessão do Claude Code. D
 - **O que muda entre os sistemas fica em `nativo/mac` e `nativo/win`**, com as mesmas funções. O resto do código é um só.
 - **O mouse é consultado 20 vezes por segundo.** Um gancho global poderia atrasar o mouse de todos os apps.
 - **Uma pasta em .zip, sem instalador.** É o mais simples para testar e para remover.
+
+## Repositório público
+
+- **O modelo do tubarão fica fora do repositório e do histórico.** A licença permite usar no app, não distribuir o arquivo. Sem ele, o app mostra só o mar.

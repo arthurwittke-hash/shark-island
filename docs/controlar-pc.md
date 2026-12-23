@@ -105,9 +105,11 @@ O modelo não consegue desligar nenhuma delas.
 | `src-tauri/src/agente/gemini.rs` | O motor atual |
 | `src-tauri/src/agente/` | Ferramentas, travas e o ciclo do pedido |
 | `src-tauri/src/sistema/mod.rs` | O que o agente precisa do computador |
-| `src-tauri/src/sistema/mac/` | Só macOS. O Windows ganha uma pasta igual |
+| `src-tauri/src/sistema/mac/` | Só macOS. O Windows vai ganhar uma pasta igual |
 
-## Antes de publicar
+## Regras do Google
+
+Cada pessoa usa a própria chave e responde pelo uso dela.
 
 - Os termos da Gemini API são para uso profissional, não para o consumidor final.
 - Para oferecer o app a pessoas na União Europeia, Suíça ou Reino Unido, o Google exige o plano pago.

@@ -2,6 +2,9 @@
 
 Uma pílula preta que nasce do notch do MacBook, com um pedaço de oceano e um tubarão.
 
+> **Versão alpha.** Funciona no Mac em que foi feita e ainda foi pouco testada em outros. Pode ter erros:
+> não use com nada importante ou confidencial.
+
 - **Mostra em português o que o Claude Code está fazendo**: lendo, editando, testando ou esperando por você.
 - **Controlar PC**: você escreve um pedido, e o Gemini, no plano grátis, usa os apps do Mac para cumpri-lo.
 
@@ -20,39 +23,54 @@ Uma pílula preta que nasce do notch do MacBook, com um pedaço de oceano e um t
 
 O app é montado no seu próprio Mac. Cada comando é colado no **Terminal**, seguido de Enter.
 
-**1. Instale as ferramentas da Apple.** Se aparecer uma janela, clique em **Instalar** e espere terminar.
+**1. Baixe o projeto.** Nesta página do GitHub, clique em **Code** e em **Download ZIP**. Depois, dê dois cliques no
+arquivo baixado.
+
+**2. Instale as ferramentas da Apple.** Se aparecer uma janela, clique em **Instalar** e espere terminar.
 Se disser que já estão instaladas, siga em frente.
 
 ```bash
 xcode-select --install
 ```
 
-**2. Instale o Node.** Baixe a versão **LTS** em <https://nodejs.org> e abra o instalador.
+**3. Instale o Node.** Baixe a versão **LTS** em <https://nodejs.org> e abra o instalador.
 
-**3. Instale o Rust.** Siga <https://rustup.rs> e aceite a opção padrão.
+**4. Instale o Rust.** Siga <https://rustup.rs> e aceite a opção padrão.
 
-**4. Feche o Terminal e abra de novo.** Digite `cd`, um espaço, arraste a pasta do projeto para a janela e
+**5. Feche o Terminal e abra de novo.** Digite `cd`, um espaço, arraste a pasta do projeto para a janela e
 aperte Enter.
 
-**5. Baixe as peças do projeto.**
+**6. Baixe as peças do projeto.**
 
 ```bash
 ./npm ci
 ```
 
-**6. Monte o app.** Na primeira vez leva alguns minutos.
+**7. Pegue o tubarão.** A licença do modelo 3D não deixa ele vir junto, então cada pessoa baixa o seu, de graça.
+Se pular este passo, o app funciona do mesmo jeito, só com o mar.
+
+1. Baixe o [Realistic Great White Shark](https://www.cgtrader.com/free-3d-models/animals/fish/realistic-great-white-shark-a61d0645-c771-4df4-870f-8e62db2f0438)
+   no CGTrader.
+2. Crie uma pasta `modelo-tubarao` dentro do projeto e ponha nela a pasta `GreatWhiteShark_3D_Model`.
+3. Converta o modelo:
+
+```bash
+./npm run modelo
+```
+
+**8. Monte o app.** Na primeira vez leva alguns minutos.
 
 ```bash
 ./npm run app
 ```
 
-**7. Abra a pasta do app** e arraste o **Shark Island** para **Aplicativos**.
+**9. Abra a pasta do app** e arraste o **Shark Island** para **Aplicativos**.
 
 ```bash
 open src-tauri/target/release/bundle/macos
 ```
 
-**8. Abra o Shark Island** em Aplicativos. A pílula aparece no notch, e um ícone de barbatana, na barra de menus.
+**10. Abra o Shark Island** em Aplicativos. A pílula aparece no notch, e um ícone de barbatana, na barra de menus.
 
 Para ver tudo funcionando com dados de mentira:
 
@@ -99,7 +117,8 @@ Todas as travas, modelos e limites: [docs/controlar-pc.md](docs/controlar-pc.md)
 
 | O que aparece | O que fazer |
 |---|---|
-| "Falta instalar o Node" ou "o Rust" | Refaça o passo 2 ou 3 e abra um Terminal novo |
+| "Falta instalar o Node" ou "o Rust" | Refaça o passo 3 ou 4 e abra um Terminal novo |
+| A pílula abre só com o mar, sem tubarão | Faça o passo 7 e monte o app de novo |
 | "Falta a Acessibilidade", mesmo com ela ligada | Veja [Atualizar](#atualizar): o macOS esquece a permissão a cada versão nova |
 | "O limite grátis acabou por agora" | Espere, ou escolha **Leve**. Os seus limites: <https://aistudio.google.com/rate-limit> |
 | "O Gemini está ocupado" | Tente de novo em alguns minutos |
@@ -111,7 +130,8 @@ nunca o seu pedido nem a chave.
 ## Atualizar
 
 1. No ícone da barra de menus, clique em **Sair**.
-2. Troque a pasta do projeto pela nova e repita os passos 5 a 7 de [Instalar](#instalar).
+2. Baixe o projeto de novo, copie para ele a sua pasta `modelo-tubarao` e repita os passos 5 a 9 de
+   [Instalar](#instalar).
 3. Apague a permissão antiga. O Shark Island some da lista de Acessibilidade, e é assim mesmo:
 
 ```bash
@@ -139,6 +159,7 @@ tccutil reset Accessibility com.sharkisland.app
 |---|---|
 | `./npm run app` | Monta o app |
 | `./npm run app:windows` | Monta a versão de teste para [Windows](docs/windows.md) |
+| `./npm run modelo` | Converte o modelo do tubarão que você baixou |
 | `./npm run demo` | Mostra todos os estados em sequência |
 | `./npm run conectar` / `desconectar` | Liga e desliga os avisos do Claude Code |
 | `./npm run cursor` | Mostra o cursor do tubarão passeando pela tela |
@@ -155,4 +176,4 @@ tccutil reset Accessibility com.sharkisland.app
 - `src-tauri/src/`: o app, em Rust com Tauri. O que muda de um sistema para outro fica em `nativo/` (a janela) e em
   `sistema/` (o Controlar PC).
 - [DECISOES.md](DECISOES.md) explica as escolhas, e [CREDITOS.md](CREDITOS.md), a origem do modelo do tubarão.
-- O código usa a licença [MIT](LICENSE). **O modelo 3D do tubarão fica de fora**: a licença dele é outra.
+- O código usa a licença [MIT](LICENSE). O modelo 3D do tubarão e as imagens em que ele aparece têm outra licença.

@@ -1,13 +1,15 @@
 // Converte o tubarão original (OBJ + texturas 4K) num GLB leve.
 // O original fica em modelo-tubarao/, fora do Git. Uso: ./npm run modelo
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { EXTTextureWebP, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { prune, quantize, simplifyPrimitive, weld } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
-const RAIZ = new URL('..', import.meta.url).pathname;
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const ORIGINAL = `${RAIZ}modelo-tubarao/GreatWhiteShark_3D_Model/`;
 const TEXTURAS = `${ORIGINAL}Textures/4k Textures/`;
 const DESTINO = `${RAIZ}public/modelo/tubarao.glb`;
@@ -33,6 +35,12 @@ const PARTES = {
   // A textura original dos olhos é uma cor lisa; basta o material.
   olhos: { objeto: /Eyes/, simplificar: 0.15 },
 };
+
+if (!existsSync(ORIGINAL)) {
+  console.error('Não achei modelo-tubarao/GreatWhiteShark_3D_Model. Veja como baixar o tubarão no README.md.');
+  process.exit(1);
+}
+mkdirSync(dirname(DESTINO), { recursive: true });
 
 const documento = new Document();
 documento.createExtension(EXTTextureWebP).setRequired(true);

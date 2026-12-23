@@ -11,7 +11,8 @@ Versão de teste para Windows 10 e 11 de 64 bits.
 
 1. Instale o [Node](https://nodejs.org) (versão LTS) e o [Rust](https://rustup.rs). O instalador do Rust também
    oferece as ferramentas da Microsoft de que ele precisa: aceite.
-2. Abra o PowerShell na pasta do projeto e rode, um de cada vez:
+2. Se quiser o tubarão, siga o passo 7 do [README](../README.md), trocando `./npm` por `npm.cmd`.
+3. Abra o PowerShell na pasta do projeto e rode, um de cada vez:
 
 ```powershell
 npm.cmd ci

@@ -5,5 +5,9 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 prints/
-# Modelo original: licença não permite redistribuir. Só o GLB otimizado entra.
+# A licença do modelo do tubarão não permite redistribuir: nem o original, nem o convertido.
 modelo-tubarao/
+public/modelo/
+# Ajustes pessoais e segredos nunca entram.
+.claude/
+.env*

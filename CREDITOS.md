@@ -17,8 +17,8 @@ irmão no mesmo site. Confira os dois antes de distribuir o app.
 
 **O que isso pede, se confirmado.**
 - Usar dentro do app é permitido; redistribuir o modelo, não.
-- `public/modelo/tubarao.glb` é uma versão convertida dele. Não publique este
-  repositório nem o GLB.
+- O modelo não está neste repositório, nem a versão convertida (`public/modelo/tubarao.glb`).
+  Cada pessoa baixa o seu: veja [README.md](README.md). Não envie esses arquivos para cá.
 - O modelo não pode ser usado para treinar IA.
 
 **O que foi alterado** (`scripts/preparar-modelo.mjs`): conversão para GLB, olhos
@@ -27,7 +27,8 @@ O nado é próprio, feito em shader.
 
 ## Código
 
-O código do Shark Island usa a licença [MIT](LICENSE). Ela não vale para o modelo do tubarão.
+O código do Shark Island usa a licença [MIT](LICENSE). Ela não vale para o modelo do
+tubarão nem para as imagens em que ele aparece (`docs/imagens/`).
 
 Three.js, Tauri e plugins, tauri-nspanel, tiny_http, glTF Transform, meshoptimizer, sharp,
 Vite, Vitest e Playwright, cada um com a sua licença de código aberto.
