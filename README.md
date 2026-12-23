@@ -112,11 +112,14 @@ nunca o seu pedido nem a chave.
 
 1. No ícone da barra de menus, clique em **Sair**.
 2. Troque a pasta do projeto pela nova e repita os passos 5 a 7 de [Instalar](#instalar).
-3. Apague a permissão antiga e ligue o app de novo em Acessibilidade:
+3. Apague a permissão antiga. O Shark Island some da lista de Acessibilidade, e é assim mesmo:
 
 ```bash
 tccutil reset Accessibility com.sharkisland.app
 ```
+
+4. Abra o app, clique na pílula, em **Controlar PC** e em **Abrir Ajustes**. Só aí ele volta para a lista.
+5. Ligue o **Shark Island**, volte à pílula e clique em **Já liguei**.
 
 ## Desinstalar
 
