@@ -89,3 +89,10 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 
 - **Árduo usa o mesmo modelo do Padrão, com raciocínio alto.** Os modelos mais fortes do Google são pagos.
 - **O app não muda de opção sozinho** quando o limite acaba. Quem escolhe é a pessoa.
+
+## Etapa 3: formulário de teste
+
+- O formulário é servido pelo próprio app, só nesta máquina, sem nada de fora. O botão Enviar apenas mostra um aviso na página.
+- No Safari, o app só enxerga o conteúdo dessa página (endereço exato). Outras páginas, a barra de endereço e os demais navegadores continuam bloqueados.
+- Os campos são preenchidos pelo nome, sem apertar teclas, e só quando estão vazios.
+- `./npm run formulario` faz o preenchimento sem o Gemini, para testar sem gastar o limite grátis.

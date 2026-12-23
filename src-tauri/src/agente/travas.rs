@@ -254,6 +254,14 @@ pub fn conferir_app(nome: &str, identificador: &str) -> Result<(), String> {
         })
 }
 
+/// Para ler, preencher e clicar. No Safari, a camada do Mac ainda limita tudo ao formulário de teste.
+pub fn conferir_formulario(app: &App) -> Result<(), String> {
+    if app.identificador == "com.apple.Safari" {
+        return conferir_app(&app.nome, &app.identificador);
+    }
+    conferir_janela(app)
+}
+
 /// Além das travas de `conferir_app`, a página de um navegador ainda não pode ser lida nem alterada.
 pub fn conferir_janela(app: &App) -> Result<(), String> {
     conferir_app(&app.nome, &app.identificador)?;
@@ -368,6 +376,18 @@ mod testes {
         };
         assert!(!bloqueia(&app.nome, &app.identificador));
         assert!(conferir_janela(&app).is_err());
+    }
+
+    #[test]
+    fn so_o_safari_passa_para_o_formulario() {
+        let app = |nome: &str, identificador: &str| App {
+            nome: nome.into(),
+            identificador: identificador.into(),
+            processo: 1,
+        };
+        assert!(conferir_formulario(&app("Safari", "com.apple.Safari")).is_ok());
+        assert!(conferir_formulario(&app("Google Chrome", "com.google.Chrome")).is_err());
+        assert!(conferir_formulario(&app("Terminal", "com.apple.Terminal")).is_err());
     }
 
     #[test]

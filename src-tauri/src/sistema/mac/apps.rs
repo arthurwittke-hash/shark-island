@@ -19,7 +19,7 @@ const PASTAS: &[&str] = &[
     "/System/Cryptexes/App/System/Applications",
     "/System/Library/CoreServices",
 ];
-const PRAZO_PARA_ABRIR: Duration = Duration::from_secs(15);
+pub const PRAZO_PARA_ABRIR: Duration = Duration::from_secs(15);
 const MAXIMO_DE_SUGESTOES: usize = 5;
 
 struct Candidato {

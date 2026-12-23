@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use objc2_core_foundation::CFRange;
 
 use super::elemento::{Acionamento, Nativo};
+use super::pagina;
 use crate::agente::campo_sigiloso;
 use crate::freio::Freio;
 use crate::sistema::{App, Elemento, Papel, Ponto};
@@ -121,9 +122,9 @@ fn campo_com_cursor(app: &Nativo) -> Option<Nativo> {
     })
 }
 
-pub fn ler(app: &App, freio: &Freio) -> Result<Vec<Elemento>, String> {
+pub fn ler(app: &App, formulario: &str, freio: &Freio) -> Result<Vec<Elemento>, String> {
     let mut lidos = Vec::new();
-    percorrer(&em_foco(app, freio)?, |elemento| {
+    percorrer(&pagina::raiz(app, formulario, freio)?, |elemento| {
         lidos.extend(traduzir(elemento));
         lidos.len() < MAXIMO_LIDO
     });
@@ -193,7 +194,7 @@ pub fn rotulo(elemento: &Nativo) -> String {
 }
 
 /// Janelas e campos demoram um instante para aparecer. Parar interrompe a espera.
-fn esperar<T>(freio: &Freio, mut tentar: impl FnMut() -> Option<T>) -> Option<T> {
+pub fn esperar<T>(freio: &Freio, mut tentar: impl FnMut() -> Option<T>) -> Option<T> {
     let limite = Instant::now() + ESPERA_MAXIMA;
     while !freio.puxado() {
         if let Some(achado) = tentar() {

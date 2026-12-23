@@ -13,7 +13,7 @@ import type { Pergunta, Tela } from './estado/tipos';
 import { Campo } from './pilula/campo';
 import { escolhaDeModo } from './modo';
 import { elemento } from './pilula/elemento';
-import type { Desfecho, Ponte, Preparo } from './ponte/ponte';
+import type { Desfecho, Ensaio, Ponte, Preparo } from './ponte/ponte';
 
 type Mudar = (mudanca: (estado: logica.Estado, agora: number) => logica.Estado) => void;
 
@@ -53,7 +53,7 @@ export class Controle {
     this.ligarBotoes();
     ponte.aoAndar((passo) => mudar((estado) => logica.andar(estado, passo)));
     ponte.aoPerguntar((pergunta) => this.perguntar(pergunta));
-    ponte.aoEnsaiar(() => void this.ensaiar());
+    ponte.aoEnsaiar((qual) => void this.ensaiar(qual));
   }
 
   /** Na primeira vez, o aviso de privacidade aparece antes de qualquer outra coisa. */
@@ -161,8 +161,8 @@ export class Controle {
     if (deuCerto) this.pedido.limpar(texto);
   }
 
-  private async ensaiar(): Promise<void> {
-    await this.acompanhar(() => this.ponte.ensaiar());
+  private async ensaiar(qual: Ensaio): Promise<void> {
+    await this.acompanhar(() => this.ponte.ensaiar(qual));
   }
 
   /** Mostra o andamento de um pedido até o fim e diz se ele foi cumprido. */

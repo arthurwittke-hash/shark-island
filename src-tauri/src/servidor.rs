@@ -19,6 +19,17 @@ use crate::tradutor::{Novidade, Tradutor};
 /// Hooks de escrita trazem o arquivo inteiro. Acima disso, o evento é ignorado.
 const TAMANHO_MAXIMO: u64 = 16 * 1024 * 1024;
 
+const FORMULARIO: &str = include_str!("formulario.html");
+
+/// O endereço do formulário de teste nesta execução.
+pub struct Formulario(pub String);
+
+/// Vazio quando o servidor local não subiu: aí o Safari fica todo bloqueado.
+pub fn formulario(app: &AppHandle) -> String {
+    let guardado = app.try_state::<Formulario>();
+    guardado.map_or_else(String::new, |f| f.0.clone())
+}
+
 type Erro = Box<dyn std::error::Error>;
 
 /// O que precisa ser desfeito quando o app fecha.
@@ -38,6 +49,10 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
     let token = Arc::new(Token::novo()?);
     let (servidor, porta) = escutar()?;
     conexao::gravar(&pasta, porta, &token)?;
+    app.manage(Formulario(format!(
+        "http://127.0.0.1:{porta}{}",
+        conexao::CAMINHO_FORMULARIO
+    )));
     app.manage(Conexao {
         pasta,
         token: token.clone(),
@@ -54,11 +69,11 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
                 std::thread::spawn(move || busca.responder(&app.state::<Pedidos>()));
             }
             // Quem pausou não quer ver a pílula abrir sozinha.
-            Recado::Abrir | Recado::Cursor | Recado::Pergunta if energia::esta_pausado(&app) => {}
+            Recado::Abrir | Recado::Cursor | Recado::Ensaio(_) if energia::esta_pausado(&app) => {}
             // O ensaio não atravessa um pedido de verdade.
-            Recado::Pergunta if app.state::<EmCurso>().ocupado() => {}
-            Recado::Pergunta => {
-                let _ = app.emit_to(painel::ROTULO, "ensaio", ());
+            Recado::Ensaio(_) if app.state::<EmCurso>().ocupado() => {}
+            Recado::Ensaio(qual) => {
+                let _ = app.emit_to(painel::ROTULO, "ensaio", qual);
             }
             Recado::Cursor => crate::cursor::demonstrar(&app),
             Recado::Abrir => {
@@ -86,7 +101,8 @@ enum Recado {
     Novidade(Novidade),
     Abrir,
     Cursor,
-    Pergunta,
+    /// "pergunta" ou "formulario".
+    Ensaio(&'static str),
     Busca(Busca),
 }
 
@@ -113,6 +129,10 @@ impl Busca {
 fn atender(servidor: &Server, token: &Token, mut entregar: impl FnMut(Recado)) {
     let mut tradutor = Tradutor::default();
     for mut requisicao in servidor.incoming_requests() {
+        if requisicao.method() == &Method::Get && requisicao.url() == conexao::CAMINHO_FORMULARIO {
+            let _ = requisicao.respond(pagina_do_formulario());
+            continue;
+        }
         if !autorizada(&requisicao, token) {
             let _ = requisicao.respond(Response::empty(401));
             continue;
@@ -131,7 +151,9 @@ fn atender(servidor: &Server, token: &Token, mut entregar: impl FnMut(Recado)) {
                 } else if requisicao.url() == conexao::CAMINHO_CURSOR {
                     Some(Recado::Cursor)
                 } else if requisicao.url() == conexao::CAMINHO_PERGUNTA {
-                    Some(Recado::Pergunta)
+                    Some(Recado::Ensaio("pergunta"))
+                } else if requisicao.url() == conexao::CAMINHO_PREENCHER {
+                    Some(Recado::Ensaio("formulario"))
                 } else {
                     tradutor.traduzir(&corpo).map(Recado::Novidade)
                 };
@@ -142,6 +164,12 @@ fn atender(servidor: &Server, token: &Token, mut entregar: impl FnMut(Recado)) {
         };
         let _ = requisicao.respond(Response::empty(resposta));
     }
+}
+
+fn pagina_do_formulario() -> Response<std::io::Cursor<Vec<u8>>> {
+    let tipo = tiny_http::Header::from_bytes("Content-Type", "text/html; charset=utf-8")
+        .expect("cabeçalho fixo");
+    Response::from_string(FORMULARIO).with_header(tipo)
 }
 
 fn autorizada(requisicao: &Request, token: &Token) -> bool {
@@ -166,6 +194,7 @@ fn receber(requisicao: &mut Request) -> Result<Vec<u8>, u16> {
         conexao::CAMINHO_ABRIR,
         conexao::CAMINHO_CURSOR,
         conexao::CAMINHO_PERGUNTA,
+        conexao::CAMINHO_PREENCHER,
     ];
     let conhecido = caminhos.contains(&requisicao.url());
     if requisicao.method() != &Method::Post || !conhecido {
@@ -206,6 +235,18 @@ mod testes {
         resposta
     }
 
+    fn pegar(porta: u16, caminho: &str) -> String {
+        let mut conexao = TcpStream::connect((Ipv4Addr::LOCALHOST, porta)).unwrap();
+        write!(
+            conexao,
+            "GET {caminho} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut resposta = String::new();
+        conexao.read_to_string(&mut resposta).unwrap();
+        resposta
+    }
+
     #[test]
     fn recusa_sem_token_e_entrega_com_token() {
         let pasta = std::env::temp_dir().join(format!("shark-servidor-{}", std::process::id()));
@@ -232,8 +273,15 @@ mod testes {
         assert!(matches!(entregue(), Recado::Cursor));
         assert!(enviar(porta, "/pergunta", "").starts_with("HTTP/1.1 401"));
         assert!(enviar(porta, "/pergunta", &certo).starts_with("HTTP/1.1 204"));
-        assert!(matches!(entregue(), Recado::Pergunta));
+        assert!(matches!(entregue(), Recado::Ensaio("pergunta")));
+        assert!(enviar(porta, "/preencher", &certo).starts_with("HTTP/1.1 204"));
+        assert!(matches!(entregue(), Recado::Ensaio("formulario")));
         assert!(enviar(porta, "/outro", &certo).starts_with("HTTP/1.1 404"));
+        assert!(
+            enviar(porta, "/formulario", "").starts_with("HTTP/1.1 401"),
+            "só GET"
+        );
+        assert!(pegar(porta, "/formulario").contains("Formulário de teste"));
         // A busca de pedidos exige o token, e ninguém cria pedidos por aqui.
         assert!(enviar(porta, "/pedidos?recebido=0", "").starts_with("HTTP/1.1 401"));
         assert!(enviar(porta, "/pedidos?recebido=0", &certo).starts_with("HTTP/1.1 404"));

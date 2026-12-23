@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::*;
-use crate::sistema::{Botao, Instalado};
+use crate::sistema::{Botao, CampoDeTela, Instalado};
 
 /// Um computador de mentira, com a pessoa junto, que anota tudo o que fizeram nele.
 pub struct Falso {
@@ -61,6 +61,22 @@ impl Acompanhante for Falso {
     fn confirmar(&self, pergunta: Pergunta) -> Result<(), Falha> {
         self.anotar(format!("perguntar {} em {}", pergunta.botao, pergunta.app));
         self.resposta
+    }
+}
+
+struct CampoFalso {
+    nome: String,
+    feito: Rc<RefCell<Vec<String>>>,
+}
+
+impl CampoDeTela for CampoFalso {
+    fn onde(&self) -> Option<Ponto> {
+        Some(Ponto { x: 3.0, y: 4.0 })
+    }
+    fn preencher(&self, valor: &str, _: &Freio) -> Result<(), String> {
+        let feito = format!("preencher {} com {valor}", self.nome);
+        self.feito.borrow_mut().push(feito);
+        Ok(())
     }
 }
 
@@ -129,6 +145,21 @@ impl Sistema for Falso {
         let nome = achado.ok_or("Não há esse botão.")?.to_string();
         let feito = self.feito.clone();
         Ok(Box::new(BotaoFalso { nome, feito }))
+    }
+    fn achar_campo(&self, _: &App, nome: &str) -> Result<Box<dyn CampoDeTela>, String> {
+        let feito = self.feito.clone();
+        Ok(Box::new(CampoFalso {
+            nome: nome.into(),
+            feito,
+        }))
+    }
+    fn abrir_formulario(&self) -> Result<App, String> {
+        self.anotar("abrir formulário".into());
+        Ok(App {
+            nome: "Safari".into(),
+            identificador: "com.apple.Safari".into(),
+            processo: 1,
+        })
     }
     fn onde(&self, alvo: Alvo) -> Option<Ponto> {
         matches!(alvo, Alvo::Escrever(_)).then_some(Ponto { x: 1.0, y: 2.0 })
@@ -212,6 +243,29 @@ fn pergunta_antes_do_clique_que_pode_ter_consequencia() {
 }
 
 #[test]
+fn preenche_o_formulario_no_safari_sem_enviar_nem_usar_senhas() {
+    let falso = Falso::default();
+    let mut maos = Maos::novas(&falso, &falso, &falso.freio);
+    let mut usar = |nome, argumentos| maos.atender(chamada(nome, argumentos)).unwrap();
+    assert!(usar("abrir_formulario_de_teste", json!({}))
+        .resultado
+        .is_ok());
+    let nome = json!({ "campo": "Nome", "valor": "Ana" });
+    assert!(usar("preencher_campo", nome).resultado.is_ok());
+    let senha = json!({ "campo": "Senha", "valor": "abc" });
+    assert!(usar("preencher_campo", senha).resultado.is_err());
+    let escrever = usar("escrever_texto", json!({ "texto": "x" }));
+    assert!(
+        escrever.resultado.is_err(),
+        "escrever no Safari segue bloqueado"
+    );
+    assert_eq!(
+        falso.acoes(),
+        ["abrir formulário", "preencher Nome com Ana"]
+    );
+}
+
+#[test]
 fn a_leitura_sai_sem_segredos() {
     let campo = |nome: &str, valor: &str| Elemento {
         papel: Papel::Campo,
@@ -240,7 +294,7 @@ fn a_leitura_sai_sem_segredos() {
 #[test]
 fn cada_ferramenta_declarada_existe_de_verdade() {
     for ferramenta in declaracoes() {
-        let exemplo = json!({ "nome": "x", "texto": "x" });
+        let exemplo = json!({ "nome": "x", "texto": "x", "campo": "x", "valor": "x" });
         let pedido = json!({ "nome": ferramenta.nome, "argumentos": exemplo });
         assert!(
             serde_json::from_value::<Ferramenta>(pedido).is_ok(),

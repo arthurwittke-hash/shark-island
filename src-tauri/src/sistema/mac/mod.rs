@@ -2,10 +2,12 @@
 
 mod apps;
 mod botao;
+mod campo;
 pub mod cofre;
 mod dock;
 mod elemento;
 mod janela;
+mod pagina;
 
 pub use apps::abrir_pagina;
 
@@ -14,7 +16,7 @@ use objc2_application_services::{
 };
 use objc2_core_foundation::{CFBoolean, CFDictionary};
 
-use super::{Alvo, App, Botao, Elemento, Instalado, Ponto, Sistema};
+use super::{Alvo, App, Botao, CampoDeTela, Elemento, Instalado, Ponto, Sistema};
 use crate::freio::Freio;
 
 const PAGINA_DA_PERMISSAO: &str =
@@ -22,11 +24,13 @@ const PAGINA_DA_PERMISSAO: &str =
 
 pub struct Mac {
     freio: Freio,
+    /// O endereço do formulário de teste: a única página que o app pode usar.
+    formulario: String,
 }
 
 impl Mac {
-    pub fn novo(freio: Freio) -> Self {
-        Self { freio }
+    pub fn novo(freio: Freio, formulario: String) -> Self {
+        Self { freio, formulario }
     }
 }
 
@@ -52,11 +56,19 @@ impl Sistema for Mac {
     }
 
     fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String> {
-        janela::ler(app, &self.freio)
+        janela::ler(app, &self.formulario, &self.freio)
     }
 
     fn achar_botao(&self, app: &App, nome: &str) -> Result<Box<dyn Botao>, String> {
-        botao::achar(app, nome, &self.freio)
+        botao::achar(app, nome, &self.formulario, &self.freio)
+    }
+
+    fn achar_campo(&self, app: &App, nome: &str) -> Result<Box<dyn CampoDeTela>, String> {
+        campo::achar(app, nome, &self.formulario, &self.freio)
+    }
+
+    fn abrir_formulario(&self) -> Result<App, String> {
+        pagina::abrir(&self.formulario, &self.freio)
     }
 
     fn onde(&self, alvo: Alvo) -> Option<Ponto> {

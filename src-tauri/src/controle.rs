@@ -12,6 +12,7 @@ use crate::agente::gemini::{self, Gemini, Modo};
 use crate::agente::motor::Falha;
 use crate::agente::{self, Desfecho, INSTRUCOES};
 use crate::cursor;
+use crate::servidor;
 use crate::sistema::{self, cofre};
 
 const SERVICO_NO_COFRE: &str = "com.sharkisland.app.gemini";
@@ -137,7 +138,7 @@ pub fn controlar_pc(
         app: &app,
         freio: &freio,
     };
-    let sistema = sistema::Atual::novo(freio.clone());
+    let sistema = sistema::Atual::novo(freio.clone(), servidor::formulario(&app));
     let mut motor = Gemini::novo(
         chave,
         INSTRUCOES,

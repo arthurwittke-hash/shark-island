@@ -6,7 +6,7 @@ use std::ptr::{null, NonNull};
 use crate::sistema::Ponto;
 use objc2_application_services::{AXError, AXUIElement, AXValue, AXValueType};
 use objc2_core_foundation::{
-    CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFString, CFType, CGPoint, CGSize,
+    CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFString, CFType, CGPoint, CGSize, CFURL,
 };
 
 /// Um app travado não pode travar a pílula junto.
@@ -48,6 +48,13 @@ impl Nativo {
     pub fn texto(&self, nome: &'static str) -> Option<String> {
         let valor = self.atributo(nome)?;
         valor.downcast_ref::<CFString>().map(ToString::to_string)
+    }
+
+    pub fn endereco(&self, nome: &'static str) -> Option<String> {
+        let valor = self.atributo(nome)?;
+        valor
+            .downcast_ref::<CFURL>()
+            .map(|url| url.string().to_string())
     }
 
     pub fn numero(&self, nome: &'static str) -> Option<i64> {

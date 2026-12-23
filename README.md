@@ -9,6 +9,7 @@ fazendo e guarda um pedaço de oceano com um tubarão.
 | `./npm run demo` | Abre o app e mostra todos os estados em sequência |
 | `./npm run cursor` | Com o app aberto, mostra o cursor do tubarão passeando pela tela |
 | `./npm run pergunta` | Com o app aberto, ensaia o Parar e o Sim/Não sem usar o Gemini |
+| `./npm run formulario` | Com o app aberto, preenche o formulário de teste no Safari, sem enviar e sem usar o Gemini |
 | `./npm run conectar` | Faz backup de `~/.claude/settings.json` e acrescenta os hooks |
 | `./npm run desconectar` | Remove só os hooks do Shark Island |
 | `./npm run test` | Roda os testes da interface e do app nativo |

@@ -51,6 +51,7 @@ fn main() {
             acompanhamento::responder_pergunta,
             cursor::recolher_cursor,
             ensaio::ensaiar_pergunta,
+            ensaio::ensaiar_formulario,
             registrar_erro,
         ])
         .setup(|app| {

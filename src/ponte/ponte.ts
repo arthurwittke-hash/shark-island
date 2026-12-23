@@ -29,6 +29,8 @@ export interface Desfecho {
 }
 
 /** Os mesmos nomes de `Modo`, em gemini.rs. */
+export type Ensaio = 'pergunta' | 'formulario';
+
 export type Modo = 'leve' | 'padrao' | 'arduo';
 
 /** O que a pílula precisa do mundo de fora: do app nativo ou da prévia no navegador. */
@@ -53,9 +55,9 @@ export interface Ponte {
   aoAndar(acao: (passo: Aviso) => void): void;
   aoPerguntar(acao: (pergunta: Pergunta) => void): void;
   parar(): void;
-  /** O Sim/Não de mentira, pedido pelo `./npm run pergunta`. */
-  aoEnsaiar(acao: () => void): void;
-  ensaiar(): Promise<Desfecho>;
+  /** Ensaios sem o Gemini: `./npm run pergunta` e `./npm run formulario`. */
+  aoEnsaiar(acao: (qual: Ensaio) => void): void;
+  ensaiar(qual: Ensaio): Promise<Desfecho>;
   responder(numero: number, sim: boolean): void;
   abrirPaginaDaChave(): void;
   pedirPermissao(): void;

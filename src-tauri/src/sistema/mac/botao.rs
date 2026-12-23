@@ -1,7 +1,7 @@
 //! Encontrar e clicar em um botão pela API de Acessibilidade.
 
 use super::elemento::{Acionamento, Nativo};
-use super::janela;
+use super::{janela, pagina};
 use crate::freio::Freio;
 use crate::sistema::{App, Botao, Papel, Ponto};
 
@@ -12,11 +12,16 @@ struct BotaoNativo {
     janela: String,
 }
 
-pub fn achar(app: &App, nome: &str, freio: &Freio) -> Result<Box<dyn Botao>, String> {
-    let janela = janela::em_foco(app, freio)?;
-    let titulo = janela::rotulo(&janela);
+pub fn achar(
+    app: &App,
+    nome: &str,
+    formulario: &str,
+    freio: &Freio,
+) -> Result<Box<dyn Botao>, String> {
+    let titulo = janela::rotulo(&janela::em_foco(app, freio)?);
+    let raiz = pagina::raiz(app, formulario, freio)?;
     let mut achados = Vec::new();
-    janela::percorrer(&janela, |elemento| {
+    janela::percorrer(&raiz, |elemento| {
         achados.extend(clicavel(elemento, nome));
         achados.len() < 2
     });

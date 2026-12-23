@@ -11,6 +11,7 @@ use crate::sistema::{Alvo, App, Elemento, Papel, Ponto, Sistema};
 
 const LIMITE_DE_TEXTO: usize = 5_000;
 const LIMITE_POR_ELEMENTO: usize = 500;
+const LIMITE_DO_CAMPO: usize = 500;
 const LIMITE_DA_JANELA: usize = 6_000;
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -21,6 +22,8 @@ enum Ferramenta {
     EscreverTexto { texto: String },
     LerJanela {},
     ClicarBotao { nome: String },
+    AbrirFormularioDeTeste {},
+    PreencherCampo { campo: String, valor: String },
 }
 
 pub fn declaracoes() -> Vec<Declaracao> {
@@ -54,6 +57,21 @@ pub fn declaracoes() -> Vec<Declaracao> {
                         Use ler_janela antes, para saber o nome certo. \
                         O app pergunta à pessoa quando o clique pode ter consequência.",
             parametros: objeto(json!({ "nome": texto("O nome exato, como em ler_janela") })),
+        },
+        Declaracao {
+            nome: "abrir_formulario_de_teste",
+            descricao: "Abre no Safari o formulário de teste do Shark Island, a única página \
+                        que você pode usar. Depois use preencher_campo.",
+            parametros: objeto(json!({})),
+        },
+        Declaracao {
+            nome: "preencher_campo",
+            descricao: "Preenche um campo vazio pelo nome dele. Não envia nada. \
+                        Use ler_janela para saber os nomes dos campos.",
+            parametros: objeto(json!({
+                "campo": texto("O nome do campo, como em ler_janela"),
+                "valor": texto("O texto a colocar no campo"),
+            })),
         },
     ]
 }
@@ -159,12 +177,14 @@ impl<'a> Maos<'a> {
             }
             Ferramenta::EscreverTexto { texto } => self.escrever(&texto),
             Ferramenta::LerJanela {} => {
-                let app = self.janela()?;
+                let app = self.campos()?;
                 self.contar("Lendo a janela", &app.nome, "ler");
                 let elementos = self.sistema.ler_janela(app)?;
                 Ok(json!({ "conteudo_da_janela": descrever(&elementos) }).to_string())
             }
             Ferramenta::ClicarBotao { nome } => self.clicar(&nome),
+            Ferramenta::AbrirFormularioDeTeste {} => self.abrir_formulario(),
+            Ferramenta::PreencherCampo { campo, valor } => self.preencher(&campo, &valor),
         }
     }
 
@@ -191,8 +211,32 @@ impl<'a> Maos<'a> {
         Ok("Texto escrito e conferido.".into())
     }
 
+    fn abrir_formulario(&mut self) -> Result<String, Obstaculo> {
+        self.contar("Abrindo o formulário de teste", "Safari", "web");
+        self.mostrar(None)?;
+        self.alvo = Some(self.sistema.abrir_formulario()?);
+        Ok("Formulário de teste aberto no Safari.".into())
+    }
+
+    fn preencher(&self, nome: &str, valor: &str) -> Result<String, Obstaculo> {
+        if valor.is_empty() || valor.chars().count() > LIMITE_DO_CAMPO {
+            return Err(format!("O valor precisa ter de 1 a {LIMITE_DO_CAMPO} letras.").into());
+        }
+        if travas::campo_sigiloso(nome) {
+            return Err("Bloqueado: não preencho senhas nem códigos."
+                .to_owned()
+                .into());
+        }
+        let app = self.campos()?;
+        let campo = self.sistema.achar_campo(app, nome)?;
+        self.contar(&format!("Preenchendo “{nome}”"), &app.nome, "editar");
+        self.mostrar(campo.onde())?;
+        campo.preencher(valor, self.freio)?;
+        Ok("Campo preenchido e conferido. Nada foi enviado.".into())
+    }
+
     fn clicar(&self, nome: &str) -> Result<String, Obstaculo> {
-        let app = self.janela()?;
+        let app = self.campos()?;
         let botao = self.sistema.achar_botao(app, nome)?;
         let nome = botao.nome();
         self.contar(&format!("Clicando em “{nome}”"), &app.nome, "ajudante");
@@ -227,12 +271,21 @@ impl<'a> Maos<'a> {
         Ok(())
     }
 
+    fn aberto(&self) -> Result<&App, String> {
+        let app = self.alvo.as_ref();
+        Ok(app.ok_or("Nenhum app aberto. Use abrir_app antes.")?)
+    }
+
     fn janela(&self) -> Result<&App, String> {
-        let app = self
-            .alvo
-            .as_ref()
-            .ok_or("Nenhum app aberto. Use abrir_app antes.")?;
+        let app = self.aberto()?;
         travas::conferir_janela(app)?;
+        Ok(app)
+    }
+
+    /// Como `janela`, mas aceita o Safari, onde só o formulário de teste existe para o app.
+    fn campos(&self) -> Result<&App, String> {
+        let app = self.aberto()?;
+        travas::conferir_formulario(app)?;
         Ok(app)
     }
 }

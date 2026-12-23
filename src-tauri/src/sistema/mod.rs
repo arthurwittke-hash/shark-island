@@ -1,6 +1,8 @@
 //! O que o agente precisa do computador. Cada sistema operacional tem a sua pasta:
 //! para o Windows, basta outra implementação de `Sistema` e de `cofre`.
 
+use crate::freio::Freio;
+
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]
@@ -66,6 +68,13 @@ pub trait Botao {
     fn clicar(&self) -> Result<(), String>;
 }
 
+/// Um campo de texto já encontrado na tela.
+pub trait CampoDeTela {
+    fn onde(&self) -> Option<Ponto>;
+    /// Só preenche campo vazio. Não aperta Enter.
+    fn preencher(&self, valor: &str, freio: &Freio) -> Result<(), String>;
+}
+
 /// O `Err` é uma frase curta que explica ao modelo o que não deu certo.
 pub trait Sistema {
     fn achar_app(&self, nome: &str) -> Result<Instalado, String>;
@@ -77,6 +86,9 @@ pub trait Sistema {
     fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String>;
     /// Só aceita um nome exato que apareça uma única vez na janela.
     fn achar_botao(&self, app: &App, nome: &str) -> Result<Box<dyn Botao>, String>;
+    fn achar_campo(&self, app: &App, nome: &str) -> Result<Box<dyn CampoDeTela>, String>;
+    /// A única página da internet que o app usa, feita por ele, no Safari.
+    fn abrir_formulario(&self) -> Result<App, String>;
     /// `None` quando não dá para saber: nunca é um palpite.
     fn onde(&self, alvo: Alvo) -> Option<Ponto>;
 }
