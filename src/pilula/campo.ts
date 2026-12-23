@@ -2,32 +2,29 @@ import { elemento } from './elemento';
 
 interface Reacoes {
   aoEntrar(): void;
-  aoSair(): void;
   aoDesistir(): void;
   aoEnviar(texto: string): void;
 }
 
-/** O campo onde a pessoa escreve o pedido. */
+/** Um formulário de um campo só. Enter envia, Esc desiste. */
 export class Campo {
-  private readonly formulario = elemento<HTMLFormElement>('pedido');
-  private readonly texto = elemento<HTMLInputElement>('texto');
-  private enviando = false;
+  private readonly formulario: HTMLFormElement;
+  private readonly texto: HTMLInputElement | HTMLTextAreaElement;
 
-  constructor(reacoes: Reacoes) {
-    this.texto.addEventListener('focus', () => reacoes.aoEntrar());
-    window.addEventListener('blur', () => reacoes.aoSair());
+  constructor(id: string, reacoes: Reacoes) {
+    this.formulario = elemento<HTMLFormElement>(id);
+    this.texto = this.formulario.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')!;
+    // O toque vem antes do foco: a pílula ainda não tem o teclado quando clicam nela.
+    for (const chegada of ['pointerdown', 'focus']) this.texto.addEventListener(chegada, () => reacoes.aoEntrar());
     this.formulario.addEventListener('keydown', (evento) => {
       if (evento.key === 'Escape') reacoes.aoDesistir();
+      if (evento.key === 'Enter' && evento.target === this.texto) this.enviarComEnter(evento);
     });
     this.formulario.addEventListener('submit', (evento) => {
       evento.preventDefault();
       const texto = this.texto.value.trim();
-      if (texto && !this.enviando) reacoes.aoEnviar(texto);
+      if (texto) reacoes.aoEnviar(texto);
     });
-  }
-
-  contem(alvo: EventTarget | null): boolean {
-    return alvo instanceof Node && this.formulario.contains(alvo);
   }
 
   focar(): void {
@@ -38,13 +35,15 @@ export class Campo {
     this.texto.blur();
   }
 
-  limpar(): void {
-    this.texto.value = '';
+  /** Só apaga o que já foi enviado, não um texto novo escrito nesse meio-tempo. */
+  limpar(enviado = this.texto.value.trim()): void {
+    if (this.texto.value.trim() === enviado) this.texto.value = '';
   }
 
-  /** O texto continua no campo até sabermos que o pedido chegou. */
-  marcarEnvio(enviando: boolean): void {
-    this.enviando = enviando;
-    this.formulario.toggleAttribute('data-enviando', enviando);
+  /** Shift + Enter pula linha. O Enter que confirma um acento ou emoji não envia. */
+  private enviarComEnter(evento: KeyboardEvent): void {
+    if (evento.shiftKey || evento.isComposing) return;
+    evento.preventDefault();
+    this.formulario.requestSubmit();
   }
 }

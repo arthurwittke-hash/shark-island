@@ -1,8 +1,8 @@
 /** Prévia no navegador, só em desenvolvimento: finge o macOS para testes e prints. */
-import type { Recusa } from '../estado/avisos';
+import type { Falha } from '../estado/avisos';
 import type { Novidade } from '../estado/tipos';
 import type { Medidas } from '../pilula/medidas';
-import type { Desenho, Ponte } from './ponte';
+import type { Desenho, Ponte, Preparo } from './ponte';
 
 const MEDIDAS_14_POLEGADAS: Medidas = { temNotch: true, larguraNotch: 185, alturaNotch: 32, margemTopo: 0 };
 const MEDIDAS_SEM_NOTCH: Medidas = { temNotch: false, larguraNotch: 0, alturaNotch: 0, margemTopo: 30 };
@@ -13,8 +13,9 @@ export interface Previa {
   mostrar(): void;
   mouse(dentro: boolean): void;
   escrever(): void;
-  /** Com um motivo, os próximos pedidos são recusados. */
-  recusar(motivo: Recusa | null): void;
+  preparar(preparo: Partial<Preparo>): void;
+  /** Com um motivo, os próximos pedidos falham. */
+  falhar(motivo: Falha | null): void;
   /** Congela o relógio da cena num instante, em segundos. */
   congelar?(tempo: number): void;
 }
@@ -44,7 +45,9 @@ export function ponteDoNavegador(): Ponte {
   let aoMostrar = (): void => {};
   let aoMouse = (_: boolean): void => {};
   let aoEscrever = (): void => {};
-  let recusa: Recusa | null = null;
+  let falha: Falha | null = null;
+  let preparo: Preparo = { avisoAceito: true, temChave: true, temPermissao: true };
+  const responder = <T>(valor: T): Promise<T> => (falha ? Promise.reject(falha) : Promise.resolve(valor));
 
   window.previa = {
     receber: (parte) => aoReceber({ ...NOVIDADE_PADRAO, grupo: ++grupo, ...parte }),
@@ -52,7 +55,8 @@ export function ponteDoNavegador(): Ponte {
     mostrar: () => aoMostrar(),
     mouse: (dentro) => aoMouse(dentro),
     escrever: () => aoEscrever(),
-    recusar: (motivo) => (recusa = motivo),
+    preparar: (parte) => (preparo = { ...preparo, ...parte }),
+    falhar: (motivo) => (falha = motivo),
   };
   montarMesa(medidas);
 
@@ -66,7 +70,14 @@ export function ponteDoNavegador(): Ponte {
     aoMostrar: (acao) => (aoMostrar = acao),
     aoEscrever: (acao) => (aoEscrever = acao),
     usarTeclado: () => {},
-    enviarPedido: () => (recusa ? Promise.reject(recusa) : Promise.resolve()),
+    avisoAceito: async () => preparo.avisoAceito,
+    aceitarAviso: async () => void (preparo.avisoAceito = true),
+    verPreparo: async () => preparo,
+    guardarChave: () => responder(undefined).then(() => void (preparo.temChave = true)),
+    apagarChave: () => responder(undefined).then(() => void (preparo.temChave = false)),
+    controlarPc: () => responder({ resposta: 'Escrevi oi no Editor de Texto.', cumprido: true }),
+    abrirPaginaDaChave: () => {},
+    pedirPermissao: () => {},
     definirArea: () => {},
     registrarErro: (mensagem) => console.error(mensagem),
   };

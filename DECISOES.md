@@ -51,3 +51,16 @@
 - **Sem sessão aberta, o pedido é recusado e o texto fica no campo.** Guardar para depois faria o Claude agir numa hora inesperada.
 - **Se duas sessões abrirem, vale a mais nova.**
 - **A sessão roda na pasta `sessao/`**, com regras e ajustes próprios, separada do código do app.
+
+## Controlar PC, etapa 1
+
+Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.md](docs/controlar-pc.md).
+
+- **Modelo `gemini-helium`**, o mais capaz do plano grátis, com raciocínio baixo para responder rápido.
+- **O clique ficou para a etapa 2**, junto com o Sim/Não. Um clique pode enviar ou apagar, e a trava precisa existir antes.
+- **Escrever usa a Acessibilidade, não teclas simuladas.** Assim nenhum Enter é apertado por acidente.
+- **"Novo documento" aciona o menu pelo atalho Command + N**, que funciona em qualquer idioma.
+- **Nome de app só vale se for exato.** Para nomes parecidos o app sugere, em vez de adivinhar.
+- **O app se declara em português.** Sem isso o macOS não reconhece "Editor de Texto".
+- **O aviso de privacidade é exigido no Rust**, não só na tela.
+- **A assinatura continua simples.** Afrouxar a identidade do app evitaria pedir a permissão de novo, mas deixaria outro programa se passar por ele.

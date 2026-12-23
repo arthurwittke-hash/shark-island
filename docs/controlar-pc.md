@@ -1,0 +1,76 @@
+# Controlar PC
+
+Você escreve um pedido na pílula e o Gemini, no plano grátis, escolhe quais ferramentas do
+app usar para cumpri-lo.
+
+## Criar a chave sem ativar cobrança
+
+1. Entre em <https://aistudio.google.com/apikey> com a sua conta Google (18 anos ou mais).
+2. Aceite os termos. O Google cria um projeto e uma chave para quem é novo.
+3. Se não aparecer nenhuma chave, clique em **Create API key**.
+4. Copie a chave.
+5. Não clique em **Set up billing**. Sem isso o projeto continua no plano grátis.
+
+Se o Google pedir para verificar a conta, siga o aviso do próprio AI Studio.
+
+## Primeira vez
+
+1. Abra a pílula e clique em **Controlar PC**, ou use Control + Option + S.
+2. Leia o aviso e clique em **Entendi**.
+3. Cole a chave e aperte Enter. Ela só é guardada se o Google aceitar.
+4. Clique em **Abrir Ajustes** e ligue **Shark Island** em Acessibilidade.
+5. Volte à pílula, clique em **Já liguei** e escreva o pedido.
+
+O app ainda não tem um certificado da Apple. Por isso, a cada versão nova o macOS esquece a
+permissão: remova o Shark Island da lista de Acessibilidade e ligue de novo. Ele também pode
+perguntar se o app ainda pode ler a chave.
+
+## Modelo e limites
+
+- Modelo: `gemini-helium`, grátis para texto e com function calling.
+- O Google não publica os números do limite grátis. Os seus estão em
+  <https://aistudio.google.com/rate-limit>.
+- Cada passo gasta uma pergunta. "Abra o Editor de Texto e escreva oi" gasta umas quatro.
+- Ao bater o limite, a pílula avisa e para. Ela não troca de modelo nem insiste.
+- A ferramenta pronta "Computer Use" do Gemini é paga e não é usada.
+
+## O que sai do Mac
+
+- O seu pedido, o nome dos apps abertos por ele e o resultado de cada ferramenta.
+- O texto da janela, só se o modelo pedir para ler, só do app do pedido e com limite de tamanho.
+- No plano grátis, o Google pode usar isso para melhorar os produtos dele, e pessoas podem ler.
+- O app pede para o Google não guardar a conversa (`store: false`). Isso não muda o item acima.
+
+## Travas no código
+
+O modelo não consegue desligar nenhuma delas.
+
+- **Só existem quatro ferramentas**: abrir app, novo documento, escrever e ler a janela. Não há
+  clique, tecla Enter, comando de Terminal nem script. O clique chega junto com o Sim/Não.
+- **Apps bloqueados**: bancos, pagamentos, investimentos, senhas, terminais, programação,
+  automação, Ajustes e o próprio Shark Island. A lista vai por nome, então um app desconhecido
+  pode escapar.
+- **Navegadores**: podem ser abertos, mas a página não é lida nem alterada por enquanto.
+- **Campos de senha** são pulados na leitura e recusados na escrita.
+- **O que parece chave, código de 6 números ou cartão** é trocado por `[oculto]` antes de sair.
+  Isso vale para o texto lido na janela, não para o que você escreve no pedido.
+- **O app do pedido não muda** se você trocar de janela no meio.
+- **Escrever não apaga**: se há texto selecionado, o cursor vai para o fim dele.
+- **"Pronto" depende do que as ferramentas fizeram**, não do que o modelo diz.
+- **No máximo 12 passos** por pedido.
+- **A chave** fica nas Chaves do Mac. O log guarda só o nome da ferramenta e se deu certo.
+
+## Onde fica cada parte
+
+| Pasta | O que tem |
+|---|---|
+| `src-tauri/src/agente/motor.rs` | O contrato com o modelo. Claude ou Gemini pago entram aqui |
+| `src-tauri/src/agente/gemini.rs` | O motor atual |
+| `src-tauri/src/agente/` | Ferramentas, travas e o ciclo do pedido |
+| `src-tauri/src/sistema/mod.rs` | O que o agente precisa do computador |
+| `src-tauri/src/sistema/mac/` | Só macOS. O Windows ganha uma pasta igual |
+
+## Antes de publicar
+
+- Os termos da Gemini API são para uso profissional, não para o consumidor final.
+- Para oferecer o app a pessoas na União Europeia, Suíça ou Reino Unido, o Google exige o plano pago.

@@ -1,14 +1,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agente;
 mod bandeja;
 mod conexao;
+mod controle;
 mod energia;
 mod mouse;
 mod painel;
 mod pedidos;
 mod servidor;
+mod sistema;
 mod teclado;
 mod tela;
+mod texto;
 mod tradutor;
 
 use log::LevelFilter;
@@ -23,12 +27,21 @@ fn main() {
         .manage(mouse::AreaClicavel::default())
         .manage(energia::Energia::default())
         .manage(pedidos::Pedidos::default())
+        .manage(controle::Controle::default())
         .invoke_handler(tauri::generate_handler![
             painel::obter_medidas,
             mouse::definir_area,
             energia::obter_desenho,
             teclado::usar_teclado,
             pedidos::enviar_pedido,
+            controle::aviso_aceito,
+            controle::aceitar_aviso,
+            controle::ver_preparo,
+            controle::guardar_chave,
+            controle::apagar_chave,
+            controle::abrir_pagina_da_chave,
+            controle::pedir_permissao,
+            controle::controlar_pc,
             registrar_erro,
         ])
         .setup(|app| {

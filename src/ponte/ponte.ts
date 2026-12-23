@@ -12,6 +12,19 @@ export interface Area {
   topo: number;
 }
 
+/** O que falta para o primeiro pedido. */
+export interface Preparo {
+  avisoAceito: boolean;
+  temChave: boolean;
+  temPermissao: boolean;
+}
+
+/** `cumprido` vem do que o app fez, não do que o modelo diz ter feito. */
+export interface Desfecho {
+  resposta: string;
+  cumprido: boolean;
+}
+
 /** O que a pílula precisa do mundo de fora: do app nativo ou da prévia no navegador. */
 export interface Ponte {
   medidas(): Promise<Medidas | null>;
@@ -23,8 +36,16 @@ export interface Ponte {
   aoMostrar(acao: () => void): void;
   aoEscrever(acao: () => void): void;
   usarTeclado(usar: boolean): void;
-  /** Falha com uma `Recusa` quando o pedido não chega ao Claude. */
-  enviarPedido(texto: string): Promise<void>;
+  avisoAceito(): Promise<boolean>;
+  aceitarAviso(): Promise<void>;
+  /** Esta e as próximas rejeitam com uma `Falha`. */
+  verPreparo(): Promise<Preparo>;
+  guardarChave(chave: string): Promise<void>;
+  apagarChave(): Promise<void>;
+  /** Só responde quando o pedido termina. */
+  controlarPc(pedido: string): Promise<Desfecho>;
+  abrirPaginaDaChave(): void;
+  pedirPermissao(): void;
   definirArea(area: Area): void;
   registrarErro(mensagem: string): void;
 }

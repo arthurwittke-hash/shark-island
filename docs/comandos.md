@@ -1,5 +1,8 @@
 # Pedidos pela pílula
 
+> **Fora de uso.** A pílula agora usa o [Controlar PC](controlar-pc.md). Este texto e os arquivos que
+> ele cita ficam até a decisão de apagar.
+
 Você escreve na pílula, e uma sessão do Claude Code aberta no Terminal faz.
 
 ```

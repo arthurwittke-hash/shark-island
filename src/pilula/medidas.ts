@@ -6,7 +6,7 @@ export interface Medidas {
   margemTopo: number;
 }
 
-export type Tamanho = 'pausada' | 'repouso' | 'atividade' | 'aberta';
+export type Tamanho = 'pausada' | 'repouso' | 'atividade' | 'aberta' | 'controle';
 
 export interface Caixa {
   largura: number;
@@ -48,6 +48,8 @@ export function caixaPara(tamanho: Tamanho, medidas: Medidas, linhas = 0): Caixa
         : { largura: LARGURA_REPOUSO_FLUTUANTE, altura: ALTURA_REPOUSO_FLUTUANTE };
     case 'atividade':
       return { largura: LARGURA_ATIVIDADE, altura: faixa + ALTURA_ATIVIDADE };
+    case 'controle':
+      return { largura: LARGURA_ABERTA, altura: faixa + ALTURA_CENA_ABERTA };
     case 'aberta':
       return { largura: LARGURA_ABERTA, altura: faixa + ALTURA_CENA_ABERTA + alturaDaLista(linhas) };
   }

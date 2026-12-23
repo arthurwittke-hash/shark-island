@@ -1,6 +1,6 @@
 import type { Aviso } from './avisos';
 import type { Tamanho } from '../pilula/medidas';
-import type { Humor, Novidade, Registro } from './tipos';
+import type { Humor, Novidade, Registro, Tela } from './tipos';
 
 export const MAXIMO_HISTORICO = 5;
 /** Depois de uma ação terminar, quanto a frase ainda fica na tela. */
@@ -40,6 +40,9 @@ export interface Estado {
   readonly mouseDentro: boolean;
   /** Com o campo de texto em uso, a pílula não fecha sozinha. */
   readonly escrevendo: boolean;
+  readonly tela: Tela;
+  /** Notícia sobre a tela atual, no lugar do título dela. */
+  readonly recado: Aviso | null;
 }
 
 export const ESTADO_INICIAL: Estado = {
@@ -51,6 +54,8 @@ export const ESTADO_INICIAL: Estado = {
   fecharEm: null,
   mouseDentro: false,
   escrevendo: false,
+  tela: 'mar',
+  recado: null,
 };
 
 export function receber(estado: Estado, novidade: Novidade, agora: number): Estado {
@@ -134,7 +139,7 @@ export function passarTempo(estado: Estado, agora: number): Estado {
   let novo = estado;
   if (novo.mensagem && novo.mensagem.ate <= agora) novo = { ...novo, mensagem: null };
   if (novo.fecharEm !== null && !emUso(novo) && novo.fecharEm <= agora) {
-    novo = { ...novo, fecharEm: null };
+    novo = fechar(novo);
   }
   const vencidos = [...novo.pedidos].filter(([, p]) => agora - p.desde >= ATENCAO_MAXIMA_MS);
   for (const [fonte] of vencidos) novo = semPedido(novo, fonte);
@@ -150,7 +155,7 @@ export function proximoVencimento(estado: Estado): number | null {
 }
 
 function emUso(estado: Estado): boolean {
-  return estado.mouseDentro || estado.escrevendo;
+  return estado.mouseDentro || estado.escrevendo || estado.tela === 'aviso';
 }
 
 export function abrir(estado: Estado, agora: number): Estado {
@@ -163,7 +168,22 @@ export function alternar(estado: Estado, agora: number): Estado {
 }
 
 export function fechar(estado: Estado): Estado {
-  return { ...estado, fecharEm: null, escrevendo: false };
+  return { ...estado, fecharEm: null, escrevendo: false, tela: 'mar', recado: null };
+}
+
+/** As telas com campo de texto já abrem com o teclado nele. */
+export function abrirTela(estado: Estado, tela: Tela, agora: number): Estado {
+  const escrevendo = tela === 'chave' || tela === 'pedido';
+  return { ...abrir(estado, agora), tela, recado: null, escrevendo };
+}
+
+/** Abre sem pegar o teclado: a pessoa pode estar escrevendo em outro app. */
+export function falharEm(estado: Estado, tela: Tela, recado: Aviso, agora: number): Estado {
+  return { ...abrir(estado, agora), mensagem: null, tela, recado, escrevendo: false };
+}
+
+export function comRecado(estado: Estado, recado: Aviso): Estado {
+  return { ...estado, recado };
 }
 
 export function escrever(estado: Estado, agora: number): Estado {
@@ -174,10 +194,17 @@ export function pararDeEscrever(estado: Estado, agora: number): Estado {
   return estado.escrevendo ? { ...estado, escrevendo: false, fecharEm: agora + FECHAR_APOS_MS } : estado;
 }
 
-/** Recado da própria pílula, sobre o pedido que a pessoa acabou de escrever. */
-export function avisar(estado: Estado, { frase, detalhe, icone }: Aviso, agora: number): Estado {
-  const mensagem: Mensagem = { frase, icone, projeto: detalhe, humor: 'calmo', ate: agora + AVISO_VISIVEL_MS };
-  return { ...estado, mensagem };
+export function trabalhar(estado: Estado, aviso: Aviso, agora: number): Estado {
+  return avisar(estado, aviso, 'trabalhando', agora + ACAO_LONGA_MS);
+}
+
+export function concluir(estado: Estado, aviso: Aviso, agora: number): Estado {
+  const humor = aviso.icone === 'pronto' ? 'comemorando' : 'calmo';
+  return avisar(estado, aviso, humor, agora + AVISO_VISIVEL_MS);
+}
+
+function avisar(estado: Estado, { frase, detalhe, icone }: Aviso, humor: Humor, ate: number): Estado {
+  return { ...estado, mensagem: { frase, icone, projeto: detalhe, humor, ate } };
 }
 
 export function moverMouse(estado: Estado, dentro: boolean, agora: number): Estado {
@@ -206,11 +233,13 @@ function pedidoAtual(estado: Estado): Pedido | undefined {
 
 export function tamanhoDe(estado: Estado): Tamanho {
   if (estado.pausado) return 'pausada';
-  if (estaAberta(estado)) return 'aberta';
+  if (estaAberta(estado)) return estado.tela === 'mar' ? 'aberta' : 'controle';
   return estado.pedidos.size > 0 || estado.mensagem ? 'atividade' : 'repouso';
 }
 
 export function humorDe(estado: Estado): Humor {
+  // Ao lado do texto ele nada no lugar, sem passar na frente das letras.
+  if (tamanhoDe(estado) === 'controle') return 'trabalhando';
   if (estado.pedidos.size > 0) return 'chamando';
   return estado.mensagem?.humor ?? 'calmo';
 }
@@ -222,10 +251,21 @@ export interface Resumo {
   atencao: boolean;
 }
 
+const TITULOS: Record<Exclude<Tela, 'mar'>, Aviso> = {
+  aviso: { frase: 'Antes de começar', detalhe: 'Sobre a sua privacidade', icone: 'ler' },
+  chave: { frase: 'Chave do Gemini', detalhe: 'Fica guardada nas Chaves do Mac', icone: 'editar' },
+  permissao: { frase: 'Falta uma permissão', detalhe: 'Acessibilidade do macOS', icone: 'atencao' },
+  pedido: { frase: 'Controlar PC', detalhe: 'Gemini, plano grátis', icone: 'ajudante' },
+};
+
 const RESUMO_CALMO: Resumo = { frase: 'Tudo calmo por aqui', icone: 'pronto', projeto: '', atencao: false };
 
 /** Pedidos vêm antes de tudo: é a única coisa que depende da pessoa. */
 export function resumoDe(estado: Estado): Resumo {
+  if (estaAberta(estado) && estado.tela !== 'mar') {
+    const { frase, detalhe, icone } = estado.recado ?? TITULOS[estado.tela];
+    return { frase, icone, projeto: detalhe, atencao: false };
+  }
   const pedido = pedidoAtual(estado);
   if (pedido) {
     const { frase, icone, projeto } = pedido.novidade;

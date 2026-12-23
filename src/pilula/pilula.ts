@@ -1,5 +1,5 @@
 import type { Resumo } from '../estado/estado';
-import type { Registro } from '../estado/tipos';
+import type { Registro, Tela } from '../estado/tipos';
 import { elemento } from './elemento';
 import { contornoFlutuante, contornoNotch } from './forma';
 import { desenharIcone } from './icones';
@@ -79,6 +79,11 @@ export class Pilula {
     if (resumo.icone === this.iconeAtual) return;
     this.iconeAtual = resumo.icone;
     this.icone.replaceChildren(desenharIcone(resumo.icone));
+  }
+
+  /** Ao fechar, a tela antiga some junto com a pílula em vez de trocar de repente. */
+  mostrarTela(tela: Tela): void {
+    if (tela !== 'mar') this.raiz.dataset.tela = tela;
   }
 
   mostrarHistorico(registros: readonly Registro[], agora: number): void {

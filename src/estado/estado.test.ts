@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDaRecusa } from './avisos';
+import { avisoDaFalha, avisoDoFim, TRABALHANDO } from './avisos';
 import * as e from './estado';
 import type { Novidade } from './tipos';
 
@@ -117,29 +117,46 @@ describe('proximoVencimento', () => {
   });
 });
 
-describe('escrever um pedido', () => {
-  it('abre a pílula e não fecha sozinha enquanto a pessoa escreve', () => {
-    const estado = e.escrever(e.ESTADO_INICIAL, 0);
-    expect(e.tamanhoDe(e.passarTempo(estado, 600_000))).toBe('aberta');
-    expect(e.proximoVencimento(estado)).toBeNull();
+describe('controlar o PC', () => {
+  const pedido = e.abrirTela(e.ESTADO_INICIAL, 'pedido', 0);
+
+  it('não fecha sozinha enquanto a pessoa escreve', () => {
+    expect(e.tamanhoDe(e.passarTempo(pedido, 600_000))).toBe('controle');
+    expect(e.proximoVencimento(pedido)).toBeNull();
   });
 
   it('volta a fechar sozinha quando o campo perde o teclado', () => {
-    const estado = e.pararDeEscrever(e.escrever(e.ESTADO_INICIAL, 0), 1000);
-    expect(e.tamanhoDe(e.passarTempo(estado, 1000 + e.FECHAR_APOS_MS))).toBe('repouso');
+    const estado = e.passarTempo(e.pararDeEscrever(pedido, 1000), 1000 + e.FECHAR_APOS_MS);
+    expect(estado).toMatchObject({ tela: 'mar', fecharEm: null });
   });
 
-  it('fechar e pausar soltam o teclado', () => {
-    const estado = e.escrever(e.ESTADO_INICIAL, 0);
-    expect(e.fechar(estado).escrevendo).toBe(false);
-    expect(e.alternar(estado, 1).escrevendo).toBe(false);
-    expect(e.pausar(estado, true).escrevendo).toBe(false);
+  it('o aviso de privacidade espera ser lido, sem pegar o teclado', () => {
+    const aviso = e.abrirTela(e.ESTADO_INICIAL, 'aviso', 0);
+    expect(aviso.escrevendo).toBe(false);
+    expect(e.tamanhoDe(e.passarTempo(aviso, 600_000))).toBe('controle');
   });
 
-  it('explica em português por que o pedido não chegou', () => {
-    const estado = e.avisar(e.escrever(e.ESTADO_INICIAL, 0), avisoDaRecusa('sem-sessao'), 0);
-    expect(e.resumoDe(estado)).toMatchObject({ frase: 'O Claude não está aberto', atencao: false });
-    expect(estado.escrevendo).toBe(true);
-    expect(avisoDaRecusa(new Error('x')).frase).toBe('Não consegui enviar');
+  it('fechar, clicar fora e pausar soltam o teclado e saem da tela', () => {
+    for (const estado of [e.fechar(pedido), e.alternar(pedido, 1), e.pausar(pedido, true)]) {
+      expect(estado).toMatchObject({ escrevendo: false, tela: 'mar' });
+    }
+  });
+
+  it('mostra que está trabalhando e depois o resultado', () => {
+    const trabalhando = e.trabalhar(e.fechar(pedido), TRABALHANDO, 0);
+    expect(e.tamanhoDe(trabalhando)).toBe('atividade');
+    expect(e.humorDe(trabalhando)).toBe('trabalhando');
+    const fim = (cumprido: boolean) => e.concluir(trabalhando, avisoDoFim({ resposta: 'Escrevi oi.', cumprido }), 1);
+    expect(e.resumoDe(fim(true))).toMatchObject({ frase: 'Pronto', projeto: 'Escrevi oi.' });
+    expect(e.humorDe(fim(true))).toBe('comemorando');
+    expect(e.resumoDe(fim(false))).toMatchObject({ frase: 'Não consegui terminar', atencao: false });
+    expect(e.humorDe(fim(false))).toBe('calmo');
+  });
+
+  it('explica a falha na tela certa, sem pegar o teclado de volta', () => {
+    const estado = e.falharEm(e.trabalhar(e.ESTADO_INICIAL, TRABALHANDO, 0), 'pedido', avisoDaFalha('limite-gratis'), 1);
+    expect(e.resumoDe(estado)).toMatchObject({ frase: 'O limite grátis acabou por agora', atencao: false });
+    expect(estado).toMatchObject({ escrevendo: false, mensagem: null, tela: 'pedido' });
+    expect(avisoDaFalha(new Error('x')).frase).toBe('Algo deu errado');
   });
 });

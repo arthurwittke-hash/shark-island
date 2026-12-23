@@ -15,11 +15,43 @@
           <p id="projeto"></p>
         </div>
       </section>
-      <form id="pedido" autocomplete="off">
-        <input id="texto" type="text" maxlength="2000" placeholder="O que você quer que eu faça?" aria-label="Pedido" />
-        <button type="submit" aria-label="Enviar">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7.3l4-4 4 4" /></svg>
-        </button>
+      <button id="controlar" class="principal" type="button">Controlar PC</button>
+      <section id="tela-aviso" class="tela">
+        <p>
+          No plano grátis, o Google pode usar o seu pedido e o conteúdo da janela em uso para melhorar os produtos
+          dele, e pessoas podem ler. Não use com dados pessoais ou secretos.
+        </p>
+        <button id="aceitar-aviso" class="principal" type="button">Entendi</button>
+      </section>
+      <form id="tela-chave" class="tela" autocomplete="off">
+        <div class="caixa">
+          <input type="password" maxlength="300" placeholder="Cole a chave aqui" aria-label="Chave do Gemini" />
+          <button class="enviar" type="submit" aria-label="Guardar chave">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7.3l4-4 4 4" /></svg>
+          </button>
+        </div>
+        <nav>
+          <button id="criar-chave" type="button">Criar chave grátis</button>
+          <button id="apagar-chave" type="button">Apagar chave</button>
+        </nav>
+      </form>
+      <section id="tela-permissao" class="tela">
+        <p>Para escrever nos seus apps, o Shark Island precisa da Acessibilidade. Ligue o nome dele na lista dos Ajustes.</p>
+        <nav>
+          <button id="pedir-permissao" class="principal" type="button">Abrir Ajustes</button>
+          <button id="ja-permiti" type="button">Já liguei</button>
+        </nav>
+      </section>
+      <form id="tela-pedido" class="tela" autocomplete="off">
+        <div class="caixa">
+          <textarea rows="3" maxlength="2000" placeholder="O que você quer que eu faça?" aria-label="Pedido"></textarea>
+          <button class="enviar" type="submit" aria-label="Enviar">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7.3l4-4 4 4" /></svg>
+          </button>
+        </div>
+        <nav>
+          <button id="trocar-chave" type="button">Trocar chave</button>
+        </nav>
       </form>
       <ol id="historico" aria-label="Últimas ações"></ol>
     </main>

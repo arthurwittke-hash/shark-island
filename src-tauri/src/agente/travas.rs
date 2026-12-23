@@ -1,0 +1,294 @@
+//! Travas garantidas por código. O modelo não tem como desligá-las.
+
+use crate::sistema::App;
+use crate::texto::{contem_palavras, normalizar};
+
+/// Bancos, pagamentos, investimentos e criptomoedas, por nome do app.
+const DINHEIRO: &[&str] = &[
+    "banco",
+    "bank",
+    "banking",
+    "nubank",
+    "nu",
+    "itau",
+    "bradesco",
+    "santander",
+    "caixa tem",
+    "sicredi",
+    "sicoob",
+    "banrisul",
+    "btg",
+    "btg pactual",
+    "c6",
+    "neon",
+    "xp",
+    "rico",
+    "clear",
+    "toro",
+    "avenue",
+    "picpay",
+    "mercado pago",
+    "pagseguro",
+    "pagbank",
+    "paypal",
+    "wise",
+    "revolut",
+    "venmo",
+    "cash app",
+    "bolsa",
+    "stocks",
+    "carteira",
+    "wallet",
+    "corretora",
+    "broker",
+    "trading",
+    "tradingview",
+    "metatrader",
+    "profitchart",
+    "robinhood",
+    "etoro",
+    "binance",
+    "coinbase",
+    "kraken",
+    "bitcoin",
+    "mercado bitcoin",
+    "ledger",
+    "ledger live",
+    "metamask",
+    "exodus",
+    "electrum",
+    "quicken",
+];
+
+const SENHAS: &[&str] = &[
+    "senhas",
+    "passwords",
+    "acesso as chaves",
+    "keychain access",
+    "1password",
+    "bitwarden",
+    "lastpass",
+    "dashlane",
+    "keepass",
+    "keepassxc",
+    "nordpass",
+    "proton pass",
+    "enpass",
+    "authy",
+    "authenticator",
+];
+
+/// Escrever neles seria o mesmo que rodar comandos ou mudar a segurança do computador.
+/// O próprio Shark Island entra na lista: a chave é colada nele.
+const COMANDOS: &[&str] = &[
+    "sharkisland",
+    "terminal",
+    "iterm",
+    "iterm2",
+    "warp",
+    "ghostty",
+    "kitty",
+    "alacritty",
+    "hyper",
+    "wezterm",
+    "editor de scripts",
+    "script editor",
+    "automator",
+    "atalhos",
+    "shortcuts",
+    "xcode",
+    "cursor",
+    "zed",
+    "visual studio code",
+    "code",
+    "vscode",
+    "intellij idea",
+    "pycharm",
+    "webstorm",
+    "android studio",
+    "ajustes",
+    "system settings",
+    "console",
+    "monitor de atividade",
+    "activity monitor",
+];
+
+const NAVEGADORES: &[&str] = &[
+    "safari",
+    "firefox",
+    "chrome",
+    "google chrome",
+    "chromium",
+    "edge",
+    "microsoft edge",
+    "brave",
+    "brave browser",
+    "arc",
+    "opera",
+    "vivaldi",
+    "dia",
+    "comet",
+    "atlas",
+    "tor browser",
+    "orion",
+];
+
+const CAMPOS_SIGILOSOS: &[&str] = &[
+    "senha",
+    "password",
+    "passcode",
+    "pin",
+    "codigo",
+    "code",
+    "otp",
+    "token",
+    "chave",
+    "api key",
+    "cvv",
+    "cvc",
+    "cartao",
+    "numero do cartao",
+    "card number",
+    "cpf",
+];
+
+const TAMANHO_DE_CHAVE: usize = 20;
+const DIGITOS_DE_CODIGO: usize = 6;
+const DIGITOS_DE_CARTAO: usize = 13;
+const OCULTO: &str = "[oculto]";
+
+/// Apps em que o agente nunca mexe, nem para abrir.
+pub fn conferir_app(nome: &str, identificador: &str) -> Result<(), String> {
+    let motivos = [
+        (DINHEIRO, "bancos, pagamentos e investimentos"),
+        (SENHAS, "senhas"),
+        (COMANDOS, "comandos e ajustes do sistema"),
+    ];
+    motivos
+        .iter()
+        .find(|(lista, _)| esta_na_lista(nome, identificador, lista))
+        .map_or(Ok(()), |(_, motivo)| {
+            Err(format!("Bloqueado: não mexo em apps de {motivo}."))
+        })
+}
+
+/// Além das travas de `conferir_app`, a página de um navegador ainda não pode ser lida nem alterada.
+pub fn conferir_janela(app: &App) -> Result<(), String> {
+    conferir_app(&app.nome, &app.identificador)?;
+    if esta_na_lista(&app.nome, &app.identificador, NAVEGADORES) {
+        return Err("Bloqueado: esta versão ainda não mexe em páginas da internet.".into());
+    }
+    Ok(())
+}
+
+fn esta_na_lista(nome: &str, identificador: &str, lista: &[&str]) -> bool {
+    let textos = [normalizar(nome), normalizar(identificador)];
+    lista
+        .iter()
+        .any(|palavras| textos.iter().any(|texto| contem_palavras(texto, palavras)))
+}
+
+pub fn campo_sigiloso(nome: &str) -> bool {
+    let nome = normalizar(nome);
+    CAMPOS_SIGILOSOS
+        .iter()
+        .any(|palavras| contem_palavras(&nome, palavras))
+}
+
+/// Troca o que parece chave, código ou cartão antes de o texto sair do computador.
+pub fn ocultar_segredos(texto: &str) -> String {
+    texto
+        .split_inclusive(char::is_whitespace)
+        .map(|pedaco| {
+            let palavra = pedaco.trim_end();
+            if parece_segredo(palavra) {
+                pedaco.replacen(palavra, OCULTO, 1)
+            } else {
+                pedaco.to_owned()
+            }
+        })
+        .collect()
+}
+
+fn parece_segredo(palavra: &str) -> bool {
+    let miolo = palavra.trim_matches(|letra: char| !letra.is_alphanumeric());
+    let digitos = miolo.chars().filter(char::is_ascii_digit).count();
+    let so_numeros = miolo
+        .chars()
+        .all(|c| c.is_ascii_digit() || "-.".contains(c));
+    if so_numeros {
+        return digitos == DIGITOS_DE_CODIGO && miolo.len() == digitos
+            || digitos >= DIGITOS_DE_CARTAO;
+    }
+    let letras = miolo.chars().any(char::is_alphabetic);
+    let eh_endereco = miolo.contains("://") || miolo.contains('/');
+    miolo.len() >= TAMANHO_DE_CHAVE && letras && digitos > 0 && !eh_endereco
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn bloqueia(nome: &str, identificador: &str) -> bool {
+        conferir_app(nome, identificador).is_err()
+    }
+
+    #[test]
+    fn bloqueia_dinheiro_senhas_e_comandos() {
+        for (nome, identificador) in [
+            ("Itaú", "com.itau.app"),
+            ("Nubank", "br.com.nubank"),
+            ("Bolsa", "com.apple.stocks"),
+            ("Senhas", "com.apple.Passwords"),
+            ("Terminal", "com.apple.Terminal"),
+            ("Outro nome", "com.binance.desktop"),
+            ("Ajustes", "com.apple.systempreferences"),
+            ("Shark Island", "com.sharkisland.app"),
+        ] {
+            assert!(bloqueia(nome, identificador), "{nome}");
+        }
+    }
+
+    #[test]
+    fn libera_apps_comuns() {
+        for (nome, identificador) in [
+            ("Editor de Texto", "com.apple.TextEdit"),
+            ("Notas", "com.apple.Notes"),
+            ("Safari", "com.apple.Safari"),
+            ("Calculadora", "com.apple.calculator"),
+        ] {
+            assert!(!bloqueia(nome, identificador), "{nome}");
+        }
+    }
+
+    #[test]
+    fn navegador_abre_mas_a_pagina_fica_bloqueada() {
+        let app = App {
+            nome: "Safari".into(),
+            identificador: "com.apple.Safari".into(),
+            processo: 1,
+        };
+        assert!(!bloqueia(&app.nome, &app.identificador));
+        assert!(conferir_janela(&app).is_err());
+    }
+
+    #[test]
+    fn oculta_chaves_codigos_e_cartoes() {
+        let texto =
+            "Seu código é 482913.\nCartão 4111-1111-1111-1111 chave AIzaSyA1b2C3d4E5f6G7h8 fim";
+        let limpo = ocultar_segredos(texto);
+        assert_eq!(
+            limpo,
+            "Seu código é [oculto]\nCartão [oculto] chave [oculto] fim"
+        );
+        let comum = "Reunião em 22/12/2026, sala 204, https://exemplo.com/pagina1";
+        assert_eq!(ocultar_segredos(comum), comum);
+    }
+
+    #[test]
+    fn reconhece_campos_sigilosos() {
+        assert!(campo_sigiloso("Senha do Wi-Fi"));
+        assert!(campo_sigiloso("Código de verificação"));
+        assert!(!campo_sigiloso("Nome completo"));
+    }
+}

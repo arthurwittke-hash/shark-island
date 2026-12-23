@@ -32,3 +32,6 @@ export interface Registro {
 
 /** O que o tubarão deve sentir. */
 export type Humor = 'calmo' | 'trabalhando' | 'chamando' | 'comemorando';
+
+/** O que a pílula aberta mostra: o mar com as últimas ações ou uma tela do "Controlar PC". */
+export type Tela = 'mar' | 'aviso' | 'chave' | 'permissao' | 'pedido';

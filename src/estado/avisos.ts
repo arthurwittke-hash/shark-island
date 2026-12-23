@@ -1,6 +1,21 @@
+import type { Desfecho } from '../ponte/ponte';
 import type { Icone } from './tipos';
 
-export type Recusa = 'invalido' | 'sem-sessao' | 'sem-resposta';
+/** Os mesmos casos de `Falha`, em motor.rs. */
+export type Falha =
+  | 'aviso-pendente'
+  | 'sem-chave'
+  | 'sem-permissao'
+  | 'pedido-invalido'
+  | 'ja-trabalhando'
+  | 'sem-internet'
+  | 'chave-recusada'
+  | 'conta-nao-verificada'
+  | 'limite-gratis'
+  | 'servico-ocupado'
+  | 'resposta-estranha'
+  | 'passos-demais'
+  | 'cofre-fechado';
 
 export interface Aviso {
   frase: string;
@@ -8,24 +23,35 @@ export interface Aviso {
   icone: Icone;
 }
 
-export const PEDIDO_ENTREGUE: Aviso = { frase: 'Pedido entregue ao Claude', detalhe: '', icone: 'pronto' };
+const falhou = (frase: string, detalhe: string): Aviso => ({ frase, detalhe, icone: 'atencao' });
 
-const RECUSAS: Record<Recusa, Aviso> = {
-  invalido: { frase: 'Escreva um pedido mais curto', detalhe: 'Até 2.000 letras', icone: 'editar' },
-  'sem-sessao': {
-    frase: 'O Claude não está aberto',
-    detalhe: 'No Terminal, rode: ./npm run sessao',
-    icone: 'rodar',
-  },
-  'sem-resposta': {
-    frase: 'O Claude não confirmou o pedido',
-    detalhe: 'Veja a sessão no Terminal antes de reenviar',
-    icone: 'rodar',
-  },
+const FALHAS: Record<Falha, Aviso> = {
+  'aviso-pendente': falhou('Leia o aviso primeiro', 'Ele aparece só uma vez'),
+  'sem-chave': falhou('Falta a chave do Gemini', 'Cole a chave para começar'),
+  'sem-permissao': falhou('Falta a Acessibilidade', 'Ligue o Shark Island nos Ajustes'),
+  'pedido-invalido': falhou('Não consegui ler o pedido', 'Escreva até 2.000 letras'),
+  'ja-trabalhando': falhou('Ainda estou no pedido anterior', 'Espere ele terminar'),
+  'sem-internet': falhou('Sem internet', 'Confira a conexão e tente de novo'),
+  'chave-recusada': falhou('O Google recusou a chave', 'Se é nova, espere um minuto'),
+  'conta-nao-verificada': falhou('O Google quer verificar a conta', 'Entre no AI Studio e siga o aviso'),
+  'limite-gratis': falhou('O limite grátis acabou por agora', 'Parei aqui. Tente mais tarde'),
+  'servico-ocupado': falhou('O Gemini está ocupado', 'Tente de novo em um minuto'),
+  'resposta-estranha': falhou('Não entendi a resposta do Gemini', 'Tente de novo'),
+  'passos-demais': falhou('Parei: estava dando voltas', 'Tente um pedido mais simples'),
+  'cofre-fechado': falhou('As Chaves do Mac não abriram', 'Permita o acesso e tente de novo'),
 };
 
-const FALHA_INESPERADA: Aviso = { frase: 'Não consegui enviar', detalhe: 'Tente de novo', icone: 'rodar' };
+const FALHA_INESPERADA = falhou('Algo deu errado', 'Tente de novo');
 
-export function avisoDaRecusa(motivo: unknown): Aviso {
-  return RECUSAS[motivo as Recusa] ?? FALHA_INESPERADA;
+export function avisoDaFalha(motivo: unknown): Aviso {
+  return FALHAS[motivo as Falha] ?? FALHA_INESPERADA;
 }
+
+export function avisoDoFim({ resposta, cumprido }: Desfecho): Aviso {
+  if (cumprido) return { frase: 'Pronto', detalhe: resposta, icone: 'pronto' };
+  return falhou('Não consegui terminar', resposta);
+}
+
+export const TRABALHANDO: Aviso = { frase: 'Cuidando do seu pedido', detalhe: 'Controlar PC', icone: 'pensar' };
+export const CONFERINDO: Aviso = { frase: 'Conferindo a chave', detalhe: 'Só um instante', icone: 'pensar' };
+export const CHAVE_GUARDADA: Aviso = { frase: 'Chave guardada', detalhe: 'Ela fica nas Chaves do Mac', icone: 'pronto' };
