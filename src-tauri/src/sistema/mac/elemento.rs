@@ -124,20 +124,30 @@ impl Nativo {
 
     pub fn selecionar(&self, mut trecho: CFRange) -> bool {
         let origem = NonNull::from(&mut trecho).cast::<c_void>();
-        unsafe { AXValue::new(AXValueType::CFRange, origem) }
-            .is_some_and(|valor| self.mudar("AXSelectedTextRange", valor.as_ref()))
+        unsafe { AXValue::new(AXValueType::CFRange, origem) }.is_some_and(|valor| {
+            self.mudar("AXSelectedTextRange", valor.as_ref()) == AXError::Success
+        })
     }
 
     pub fn mudar_texto(&self, nome: &'static str, texto: &str) -> bool {
-        self.mudar(nome, CFString::from_str(texto).as_ref())
+        self.escrever_em(nome, texto) == AXError::Success.0
     }
 
-    fn mudar(&self, nome: &'static str, valor: &CFType) -> bool {
-        let erro = unsafe {
+    /// Devolve o código do macOS (0 é sucesso). Há apps que recusam e mesmo assim mudam.
+    pub fn escrever_em(&self, nome: &'static str, texto: &str) -> i32 {
+        self.mudar(nome, CFString::from_str(texto).as_ref()).0
+    }
+
+    /// Põe o cursor no elemento. Devolve o código do macOS.
+    pub fn focar(&self) -> i32 {
+        self.mudar("AXFocused", CFBoolean::new(true).as_ref()).0
+    }
+
+    fn mudar(&self, nome: &'static str, valor: &CFType) -> AXError {
+        unsafe {
             self.0
                 .set_attribute_value(&CFString::from_static_str(nome), valor)
-        };
-        erro == AXError::Success
+        }
     }
 
     /// O mesmo que um clique, sem mexer no mouse.
