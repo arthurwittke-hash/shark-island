@@ -1,6 +1,8 @@
+import { avisoDaRecusa, PEDIDO_ENTREGUE } from './estado/avisos';
 import * as logica from './estado/estado';
 import { Oceano } from './oceano/oceano';
 import { criarPonte, type Desenho, type Ponte } from './ponte/ponte';
+import { Campo } from './pilula/campo';
 import type { Medidas, Tamanho } from './pilula/medidas';
 import { Pilula } from './pilula/pilula';
 import { Ritmo, type Cadencia } from './ritmo';
@@ -16,6 +18,12 @@ class App {
   private readonly oceano: Oceano;
   readonly pronto: Promise<void>;
   private readonly pilula: Pilula;
+  private readonly campo = new Campo({
+    aoEntrar: () => this.atualizar(logica.escrever(this.estado, Date.now())),
+    aoSair: () => this.atualizar(logica.pararDeEscrever(this.estado, Date.now())),
+    aoDesistir: () => this.atualizar(logica.fechar(this.estado)),
+    aoEnviar: (texto) => void this.enviarPedido(texto),
+  });
   private readonly ritmo = new Ritmo((agora) => this.quadro(agora));
   private readonly reduzirMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -52,6 +60,7 @@ class App {
     ponte.aoReceber((novidade) => this.atualizar(logica.receber(this.estado, novidade, Date.now())));
     ponte.aoMoverMouse((dentro) => this.atualizar(logica.moverMouse(this.estado, dentro, Date.now())));
     ponte.aoMostrar(() => this.atualizar(logica.abrir(this.estado, Date.now())));
+    ponte.aoEscrever(() => this.alternarEscrita());
     ponte.aoMudarDesenho((desenho) => this.mudarDesenho(desenho));
     ponte.aoMudarMedidas((medidas) => {
       this.medidas = medidas;
@@ -59,13 +68,34 @@ class App {
       this.oceano.mudarMedidas(medidas);
       this.atualizar(this.estado, true);
     });
-    document.addEventListener('click', () => this.atualizar(logica.alternar(this.estado, Date.now())));
+    document.addEventListener('click', ({ target }) => {
+      if (!this.campo.contem(target)) this.atualizar(logica.alternar(this.estado, Date.now()));
+    });
     document.addEventListener('contextmenu', (evento) => evento.preventDefault());
     this.reduzirMovimento.addEventListener('change', () => this.atualizar(this.estado, true));
   }
 
+  private alternarEscrita(): void {
+    const { estado } = this;
+    this.atualizar(estado.escrevendo ? logica.fechar(estado) : logica.escrever(estado, Date.now()));
+  }
+
+  private async enviarPedido(texto: string): Promise<void> {
+    this.campo.marcarEnvio(true);
+    try {
+      await this.ponte.enviarPedido(texto);
+      this.campo.limpar();
+      this.atualizar(logica.avisar(logica.fechar(this.estado), PEDIDO_ENTREGUE, Date.now()));
+    } catch (motivo) {
+      this.atualizar(logica.avisar(this.estado, avisoDaRecusa(motivo), Date.now()));
+    } finally {
+      this.campo.marcarEnvio(false);
+    }
+  }
+
   private atualizar(novo: logica.Estado, forcar = false): void {
     if (novo === this.estado && !forcar) return;
+    const mudouEscrita = novo.escrevendo !== this.estado.escrevendo;
     this.estado = novo;
     const tamanho = logica.tamanhoDe(novo);
     const agora = performance.now() / 1000;
@@ -74,6 +104,7 @@ class App {
     this.tamanho = tamanho;
     this.oceano.mudarTamanho(tamanho, caixa, agora, abriu, this.reduzirMovimento.matches);
     this.oceano.mudarHumor(logica.humorDe(novo), this.reduzirMovimento.matches);
+    if (mudouEscrita) this.mudarEscrita(novo.escrevendo);
     this.ponte.definirArea({ ...caixa, topo: this.medidas.margemTopo });
     // Ao encolher, o texto antigo some junto com a pílula em vez de trocar de repente.
     if (tamanho === 'atividade' || tamanho === 'aberta') this.pilula.mostrarResumo(logica.resumoDe(novo));
@@ -81,6 +112,12 @@ class App {
     this.agendar();
     this.ritmo.mudar(this.cadencia());
     this.ritmo.umQuadro();
+  }
+
+  private mudarEscrita(escrevendo: boolean): void {
+    this.ponte.usarTeclado(escrevendo);
+    if (escrevendo) this.campo.focar();
+    else this.campo.soltar();
   }
 
   /** Um alarme só, para o próximo instante em que algo muda sozinho. */

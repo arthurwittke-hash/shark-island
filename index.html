@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="/src/estilo.css" />
   </head>
   <body>
-    <main id="pilula" role="button" tabindex="-1" aria-label="Shark Island">
+    <main id="pilula" aria-label="Shark Island">
       <canvas id="oceano" aria-hidden="true"></canvas>
       <section id="resumo" aria-live="polite">
         <span id="icone"></span>
@@ -15,6 +15,12 @@
           <p id="projeto"></p>
         </div>
       </section>
+      <form id="pedido" autocomplete="off">
+        <input id="texto" type="text" maxlength="2000" placeholder="O que você quer que eu faça?" aria-label="Pedido" />
+        <button type="submit" aria-label="Enviar">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7.3l4-4 4 4" /></svg>
+        </button>
+      </form>
       <ol id="historico" aria-label="Últimas ações"></ol>
     </main>
     <script type="module" src="/src/main.ts"></script>

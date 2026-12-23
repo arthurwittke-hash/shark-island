@@ -21,6 +21,10 @@ export interface Ponte {
   aoReceber(acao: (novidade: Novidade) => void): void;
   aoMoverMouse(acao: (dentro: boolean) => void): void;
   aoMostrar(acao: () => void): void;
+  aoEscrever(acao: () => void): void;
+  usarTeclado(usar: boolean): void;
+  /** Falha com uma `Recusa` quando o pedido não chega ao Claude. */
+  enviarPedido(texto: string): Promise<void>;
   definirArea(area: Area): void;
   registrarErro(mensagem: string): void;
 }

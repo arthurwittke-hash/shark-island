@@ -26,6 +26,8 @@ const CENAS = {
   '4-preciso-de-voce': { eventos: [{ tipo: 'atencao', frase: 'Preciso de você', icone: 'atencao' }], tempo: 9 },
   '5-sem-notch': { url: '?sem-notch', eventos: [acao], tempo: 6 },
   '6-menos-movimento': { eventos: HISTORICO, aberta: true, menosMovimento: true },
+  '7-escrevendo': { eventos: HISTORICO, pedido: 'abra o Editor de Texto e escreva oi', tempo: 6 },
+  '8-sem-sessao': { eventos: HISTORICO, pedido: 'abra o Editor de Texto e escreva oi', recusa: 'sem-sessao', tempo: 6 },
   'nado-1-calmo': { aberta: true, tempo: 3 },
   'nado-2-trabalhando': { eventos: HISTORICO, aberta: true, tempo: 9.4 },
   'nado-3-chamando': { eventos: [...HISTORICO, { tipo: 'atencao', frase: 'Preciso de você', icone: 'atencao' }], aberta: true, tempo: 12 },
@@ -65,8 +67,17 @@ async function fotografar(nome, cena) {
     for (const evento of eventos) window.previa.receber(evento);
     if (aberta) window.previa.mostrar();
   }, cena);
+  if (cena.pedido) await escrever(pagina, cena);
   await pagina.waitForTimeout(ESPERA_MOLA_MS);
   if (cena.tempo) await pagina.evaluate((tempo) => window.previa.congelar(tempo), cena.tempo);
   await pagina.screenshot({ path: `${DESTINO}${nome}.png` });
   await pagina.close();
+}
+
+async function escrever(pagina, { pedido, recusa }) {
+  await pagina.evaluate(() => window.previa.escrever());
+  await pagina.keyboard.type(pedido);
+  if (!recusa) return;
+  await pagina.evaluate((motivo) => window.previa.recusar(motivo), recusa);
+  await pagina.keyboard.press('Enter');
 }

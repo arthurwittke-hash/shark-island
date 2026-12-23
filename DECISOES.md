@@ -42,3 +42,12 @@
 - **A demo abre a pílula pela rota local `/abrir`**, com o mesmo token. Ela só faz o que o clique faz, e é ignorada se o app estiver pausado.
 - **Em repouso o laço dorme entre os quadros**, em vez de acordar a cada quadro da tela.
 - **Na volta do "Terminei" o tubarão passa mais perto**, porque no fundo ele perdia a luz.
+
+## Pedidos pela pílula, etapa 1
+
+- **O texto chega à sessão por channels**, o recurso do Claude Code para isso. O motivo e as alternativas estão em [docs/comandos.md](docs/comandos.md).
+- **O atalho é Control + Option + S.** Nenhum atalho ativo do macOS usa essa combinação.
+- **A pílula só recebe o teclado enquanto você escreve.** O app em que você estava continua na frente e recebe o teclado de volta ao enviar ou fechar.
+- **Sem sessão aberta, o pedido é recusado e o texto fica no campo.** Guardar para depois faria o Claude agir numa hora inesperada.
+- **Se duas sessões abrirem, vale a mais nova.**
+- **A sessão roda na pasta `sessao/`**, com regras e ajustes próprios, separada do código do app.

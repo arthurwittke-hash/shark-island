@@ -1,12 +1,10 @@
 // Mostra todos os estados em sequência, enviando eventos de mentira ao app aberto.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { lerConexao } from './conexao.mjs';
 
-const CONEXAO = join(homedir(), 'Library/Application Support/com.sharkisland.app/conexao.curl');
 const APP = fileURLToPath(new URL('../src-tauri/target/release/bundle/macos/Shark Island.app', import.meta.url));
 const TENTATIVAS = 20;
 const ENTRE_TENTATIVAS_MS = 250;
@@ -63,14 +61,6 @@ async function conectarAoApp() {
   }
   console.error('Não encontrei o Shark Island aberto. Abra o app e tente de novo.');
   process.exit(1);
-}
-
-function lerConexao() {
-  if (!existsSync(CONEXAO)) return null;
-  const texto = readFileSync(CONEXAO, 'utf8');
-  const valor = (campo) => texto.match(new RegExp(`^${campo} = "(.+)"$`, 'm'))?.[1];
-  const [nome, token] = valor('header')?.split(': ') ?? [];
-  return token ? { url: valor('url'), cabecalho: { [nome]: token } } : null;
 }
 
 function responde(url) {

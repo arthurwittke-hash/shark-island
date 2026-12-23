@@ -1,4 +1,5 @@
 /** Prévia no navegador, só em desenvolvimento: finge o macOS para testes e prints. */
+import type { Recusa } from '../estado/avisos';
 import type { Novidade } from '../estado/tipos';
 import type { Medidas } from '../pilula/medidas';
 import type { Desenho, Ponte } from './ponte';
@@ -11,6 +12,9 @@ export interface Previa {
   desenhar(desenho: Desenho): void;
   mostrar(): void;
   mouse(dentro: boolean): void;
+  escrever(): void;
+  /** Com um motivo, os próximos pedidos são recusados. */
+  recusar(motivo: Recusa | null): void;
   /** Congela o relógio da cena num instante, em segundos. */
   congelar?(tempo: number): void;
 }
@@ -39,12 +43,16 @@ export function ponteDoNavegador(): Ponte {
   let aoDesenhar = (_: Desenho): void => {};
   let aoMostrar = (): void => {};
   let aoMouse = (_: boolean): void => {};
+  let aoEscrever = (): void => {};
+  let recusa: Recusa | null = null;
 
   window.previa = {
     receber: (parte) => aoReceber({ ...NOVIDADE_PADRAO, grupo: ++grupo, ...parte }),
     desenhar: (desenho) => aoDesenhar(desenho),
     mostrar: () => aoMostrar(),
     mouse: (dentro) => aoMouse(dentro),
+    escrever: () => aoEscrever(),
+    recusar: (motivo) => (recusa = motivo),
   };
   montarMesa(medidas);
 
@@ -56,6 +64,9 @@ export function ponteDoNavegador(): Ponte {
     aoReceber: (acao) => (aoReceber = acao),
     aoMoverMouse: (acao) => (aoMouse = acao),
     aoMostrar: (acao) => (aoMostrar = acao),
+    aoEscrever: (acao) => (aoEscrever = acao),
+    usarTeclado: () => {},
+    enviarPedido: () => (recusa ? Promise.reject(recusa) : Promise.resolve()),
     definirArea: () => {},
     registrarErro: (mensagem) => console.error(mensagem),
   };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { avisoDaRecusa } from './avisos';
 import * as e from './estado';
 import type { Novidade } from './tipos';
 
@@ -113,5 +114,32 @@ describe('proximoVencimento', () => {
   it('aponta para o prazo mais próximo', () => {
     const estado = e.alternar(e.receber(e.ESTADO_INICIAL, novidade('fim'), 0), 0);
     expect(e.proximoVencimento(estado)).toBe(e.FIM_VISIVEL_MS);
+  });
+});
+
+describe('escrever um pedido', () => {
+  it('abre a pílula e não fecha sozinha enquanto a pessoa escreve', () => {
+    const estado = e.escrever(e.ESTADO_INICIAL, 0);
+    expect(e.tamanhoDe(e.passarTempo(estado, 600_000))).toBe('aberta');
+    expect(e.proximoVencimento(estado)).toBeNull();
+  });
+
+  it('volta a fechar sozinha quando o campo perde o teclado', () => {
+    const estado = e.pararDeEscrever(e.escrever(e.ESTADO_INICIAL, 0), 1000);
+    expect(e.tamanhoDe(e.passarTempo(estado, 1000 + e.FECHAR_APOS_MS))).toBe('repouso');
+  });
+
+  it('fechar e pausar soltam o teclado', () => {
+    const estado = e.escrever(e.ESTADO_INICIAL, 0);
+    expect(e.fechar(estado).escrevendo).toBe(false);
+    expect(e.alternar(estado, 1).escrevendo).toBe(false);
+    expect(e.pausar(estado, true).escrevendo).toBe(false);
+  });
+
+  it('explica em português por que o pedido não chegou', () => {
+    const estado = e.avisar(e.escrever(e.ESTADO_INICIAL, 0), avisoDaRecusa('sem-sessao'), 0);
+    expect(e.resumoDe(estado)).toMatchObject({ frase: 'O Claude não está aberto', atencao: false });
+    expect(estado.escrevendo).toBe(true);
+    expect(avisoDaRecusa(new Error('x')).frase).toBe('Não consegui enviar');
   });
 });

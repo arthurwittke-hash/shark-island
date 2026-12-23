@@ -1,5 +1,6 @@
 import type { Resumo } from '../estado/estado';
 import type { Registro } from '../estado/tipos';
+import { elemento } from './elemento';
 import { contornoFlutuante, contornoNotch } from './forma';
 import { desenharIcone } from './icones';
 import { caixaPara, faixaDaCamera, type Caixa, type Medidas, type Tamanho } from './medidas';
@@ -104,10 +105,4 @@ function linha(registro: Registro, agora: number): HTMLLIElement {
   item.toggleAttribute('data-atencao', registro.icone === 'atencao');
   item.append(desenharIcone(registro.icone), frase, quando);
   return item;
-}
-
-function elemento(id: string): HTMLElement {
-  const encontrado = document.getElementById(id);
-  if (!encontrado) throw new Error(`falta #${id} no index.html`);
-  return encontrado;
 }

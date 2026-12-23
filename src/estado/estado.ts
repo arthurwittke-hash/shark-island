@@ -1,3 +1,4 @@
+import type { Aviso } from './avisos';
 import type { Tamanho } from '../pilula/medidas';
 import type { Humor, Novidade, Registro } from './tipos';
 
@@ -14,6 +15,7 @@ export const ATRASO_TOLERADO_MS = 700;
 /** Aberta sem o mouse em cima, fecha sozinha. */
 export const FECHAR_APOS_MS = 2_500;
 export const FECHAR_SEM_VISITA_MS = 9_000;
+export const AVISO_VISIVEL_MS = 8_000;
 
 interface Mensagem {
   frase: string;
@@ -36,6 +38,8 @@ export interface Estado {
   readonly pausado: boolean;
   readonly fecharEm: number | null;
   readonly mouseDentro: boolean;
+  /** Com o campo de texto em uso, a pílula não fecha sozinha. */
+  readonly escrevendo: boolean;
 }
 
 export const ESTADO_INICIAL: Estado = {
@@ -46,6 +50,7 @@ export const ESTADO_INICIAL: Estado = {
   pausado: false,
   fecharEm: null,
   mouseDentro: false,
+  escrevendo: false,
 };
 
 export function receber(estado: Estado, novidade: Novidade, agora: number): Estado {
@@ -128,7 +133,7 @@ function registrar(estado: Estado, novidade: Novidade, agora: number): Estado {
 export function passarTempo(estado: Estado, agora: number): Estado {
   let novo = estado;
   if (novo.mensagem && novo.mensagem.ate <= agora) novo = { ...novo, mensagem: null };
-  if (novo.fecharEm !== null && !novo.mouseDentro && novo.fecharEm <= agora) {
+  if (novo.fecharEm !== null && !emUso(novo) && novo.fecharEm <= agora) {
     novo = { ...novo, fecharEm: null };
   }
   const vencidos = [...novo.pedidos].filter(([, p]) => agora - p.desde >= ATENCAO_MAXIMA_MS);
@@ -140,8 +145,12 @@ export function passarTempo(estado: Estado, agora: number): Estado {
 export function proximoVencimento(estado: Estado): number | null {
   const prazos = [...estado.pedidos.values()].map((pedido) => pedido.desde + ATENCAO_MAXIMA_MS);
   if (estado.mensagem) prazos.push(estado.mensagem.ate);
-  if (estado.fecharEm !== null && !estado.mouseDentro) prazos.push(estado.fecharEm);
+  if (estado.fecharEm !== null && !emUso(estado)) prazos.push(estado.fecharEm);
   return prazos.length > 0 ? Math.min(...prazos) : null;
+}
+
+function emUso(estado: Estado): boolean {
+  return estado.mouseDentro || estado.escrevendo;
 }
 
 export function abrir(estado: Estado, agora: number): Estado {
@@ -150,7 +159,25 @@ export function abrir(estado: Estado, agora: number): Estado {
 
 export function alternar(estado: Estado, agora: number): Estado {
   if (estado.pausado) return estado;
-  return estaAberta(estado) ? { ...estado, fecharEm: null } : abrir(estado, agora);
+  return estaAberta(estado) ? fechar(estado) : abrir(estado, agora);
+}
+
+export function fechar(estado: Estado): Estado {
+  return { ...estado, fecharEm: null, escrevendo: false };
+}
+
+export function escrever(estado: Estado, agora: number): Estado {
+  return estado.escrevendo ? estado : { ...abrir(estado, agora), escrevendo: true };
+}
+
+export function pararDeEscrever(estado: Estado, agora: number): Estado {
+  return estado.escrevendo ? { ...estado, escrevendo: false, fecharEm: agora + FECHAR_APOS_MS } : estado;
+}
+
+/** Recado da própria pílula, sobre o pedido que a pessoa acabou de escrever. */
+export function avisar(estado: Estado, { frase, detalhe, icone }: Aviso, agora: number): Estado {
+  const mensagem: Mensagem = { frase, icone, projeto: detalhe, humor: 'calmo', ate: agora + AVISO_VISIVEL_MS };
+  return { ...estado, mensagem };
 }
 
 export function moverMouse(estado: Estado, dentro: boolean, agora: number): Estado {

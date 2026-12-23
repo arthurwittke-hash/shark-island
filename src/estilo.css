@@ -101,6 +101,67 @@ svg {
   opacity: 0;
 }
 
+#pedido {
+  position: absolute;
+  left: calc(50% - var(--largura) / 2 + var(--respiro));
+  width: calc(var(--largura) - var(--respiro) * 2);
+  top: calc(var(--topo) + var(--faixa) + 166px);
+  height: 38px;
+  padding: 0 5px 0 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgb(244 248 251 / 18%);
+  border-radius: 19px;
+  background: rgb(0 8 16 / 62%);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--rapido) ease-out;
+}
+
+[data-tamanho='aberta'] #pedido {
+  visibility: visible;
+  opacity: 1;
+}
+
+#pedido:focus-within {
+  border-color: rgb(244 248 251 / 45%);
+}
+
+#texto {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--branco);
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#texto::placeholder {
+  color: var(--bruma);
+}
+
+#pedido button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--branco);
+  color: #04121d;
+}
+
+#texto:placeholder-shown + button,
+[data-enviando] button {
+  background: rgb(244 248 251 / 22%);
+  color: var(--bruma);
+}
+
 #historico {
   position: absolute;
   left: calc(50% - var(--largura) / 2 + var(--respiro));
@@ -150,6 +211,7 @@ svg {
 
 @media (prefers-reduced-motion: reduce) {
   #resumo,
+  #pedido,
   #historico {
     transition-duration: 1ms;
   }

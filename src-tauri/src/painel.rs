@@ -25,7 +25,7 @@ mod classe {
     tauri_nspanel::tauri_panel! {
         panel!(PainelPilula {
             config: {
-                can_become_key_window: false,
+                can_become_key_window: crate::teclado::liberado(),
                 can_become_main_window: false,
                 is_floating_panel: true
             }

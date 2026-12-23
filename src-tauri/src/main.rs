@@ -5,7 +5,9 @@ mod conexao;
 mod energia;
 mod mouse;
 mod painel;
+mod pedidos;
 mod servidor;
+mod teclado;
 mod tela;
 mod tradutor;
 
@@ -17,12 +19,16 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(registro())
         .plugin(tauri_nspanel::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(mouse::AreaClicavel::default())
         .manage(energia::Energia::default())
+        .manage(pedidos::Pedidos::default())
         .invoke_handler(tauri::generate_handler![
             painel::obter_medidas,
             mouse::definir_area,
             energia::obter_desenho,
+            teclado::usar_teclado,
+            pedidos::enviar_pedido,
             registrar_erro,
         ])
         .setup(|app| {
@@ -35,6 +41,10 @@ fn main() {
             // Sem o servidor a pílula ainda abre; só não recebe novidades.
             if let Err(erro) = servidor::iniciar(app) {
                 log::error!("servidor local não iniciou: {erro}");
+            }
+            // Outro app pode já usar o atalho. O campo continua acessível com o mouse.
+            if let Err(erro) = teclado::criar_atalho(app) {
+                log::error!("atalho não registrado: {erro}");
             }
             log::info!("Shark Island pronto");
             Ok(())

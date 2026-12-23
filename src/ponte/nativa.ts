@@ -16,6 +16,9 @@ export function ponteNativa(): Ponte {
     aoReceber: (acao) => ouvir<Novidade>('novidade', acao),
     aoMoverMouse: (acao) => ouvir('mouse', acao),
     aoMostrar: (acao) => ouvir('mostrar', acao),
+    aoEscrever: (acao) => ouvir('escrever', acao),
+    usarTeclado: (usar) => void invoke('usar_teclado', { usar }),
+    enviarPedido: (texto) => invoke('enviar_pedido', { texto }),
     definirArea: (area) => void invoke('definir_area', { area }),
     registrarErro: (mensagem) => void invoke('registrar_erro', { mensagem }),
   };
