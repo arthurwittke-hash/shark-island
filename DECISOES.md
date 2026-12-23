@@ -64,3 +64,11 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 - **O app se declara em português.** Sem isso o macOS não reconhece "Editor de Texto".
 - **O aviso de privacidade é exigido no Rust**, não só na tela.
 - **A assinatura continua simples.** Afrouxar a identidade do app evitaria pedir a permissão de novo, mas deixaria outro programa se passar por ele.
+
+## Cursor do tubarão, demonstração
+
+- **Janela própria sobre a tela toda**, que ignora o mouse e nunca recebe o teclado. Ela só existe na tela durante o passeio, então não gasta bateria parada.
+- **O emoji 🦈 aqui é um pedido explícito**, apesar da regra de não usar emoji no resto da interface.
+- **A mola é calculada pelo tempo**, para o movimento sempre terminar entre 250 e 450 ms.
+- **Com "Reduzir movimento"**, o cursor esmaece num ponto e aparece no outro, sem curva nem encolher.
+- **Ligar o cursor às ações reais fica para depois** da aprovação da demonstração.

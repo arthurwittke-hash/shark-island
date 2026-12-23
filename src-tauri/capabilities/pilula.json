@@ -1,6 +1,6 @@
 {
   "identifier": "pilula",
   "description": "A pílula só ouve eventos; não acessa arquivos nem a rede",
-  "windows": ["pilula"],
+  "windows": ["pilula", "cursor"],
   "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }

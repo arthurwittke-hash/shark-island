@@ -14,6 +14,8 @@ pub const CABECALHO: &str = "X-Shark-Token";
 pub const CAMINHO: &str = "/evento";
 /// Abre a pílula, como o clique. Usado pela demonstração.
 pub const CAMINHO_ABRIR: &str = "/abrir";
+/// Dispara a demonstração do cursor.
+pub const CAMINHO_CURSOR: &str = "/cursor";
 /// O canal da sessão busca aqui os pedidos escritos na pílula.
 pub const CAMINHO_PEDIDOS: &str = "/pedidos";
 

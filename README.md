@@ -7,6 +7,7 @@ fazendo e guarda um pedaço de oceano com um tubarão.
 |---|---|
 | `./npm run app` | Monta o app em `src-tauri/target/release/bundle/macos/Shark Island.app` |
 | `./npm run demo` | Abre o app e mostra todos os estados em sequência |
+| `./npm run cursor` | Com o app aberto, mostra o cursor do tubarão passeando pela tela |
 | `./npm run conectar` | Faz backup de `~/.claude/settings.json` e acrescenta os hooks |
 | `./npm run desconectar` | Remove só os hooks do Shark Island |
 | `./npm run test` | Roda os testes da interface e do app nativo |

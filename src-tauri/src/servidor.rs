@@ -52,7 +52,8 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
                 std::thread::spawn(move || busca.responder(&app.state::<Pedidos>()));
             }
             // Quem pausou não quer ver a pílula abrir sozinha.
-            Recado::Abrir if energia::esta_pausado(&app) => {}
+            Recado::Abrir | Recado::Cursor if energia::esta_pausado(&app) => {}
+            Recado::Cursor => crate::cursor::demonstrar(&app),
             Recado::Abrir => {
                 let alvo = app.clone();
                 let _ = app.run_on_main_thread(move || bandeja::exibir(&alvo));
@@ -77,6 +78,7 @@ fn escutar() -> Result<(Server, u16), Erro> {
 enum Recado {
     Novidade(Novidade),
     Abrir,
+    Cursor,
     Busca(Busca),
 }
 
@@ -118,6 +120,8 @@ fn atender(servidor: &Server, token: &Token, mut entregar: impl FnMut(Recado)) {
             Ok(corpo) => {
                 let recado = if requisicao.url() == conexao::CAMINHO_ABRIR {
                     Some(Recado::Abrir)
+                } else if requisicao.url() == conexao::CAMINHO_CURSOR {
+                    Some(Recado::Cursor)
                 } else {
                     tradutor.traduzir(&corpo).map(Recado::Novidade)
                 };
@@ -147,7 +151,12 @@ fn busca_de_pedido(requisicao: &Request) -> Option<u64> {
 
 /// Devolve o corpo do evento ou o código HTTP da recusa.
 fn receber(requisicao: &mut Request) -> Result<Vec<u8>, u16> {
-    let conhecido = [conexao::CAMINHO, conexao::CAMINHO_ABRIR].contains(&requisicao.url());
+    let caminhos = [
+        conexao::CAMINHO,
+        conexao::CAMINHO_ABRIR,
+        conexao::CAMINHO_CURSOR,
+    ];
+    let conhecido = caminhos.contains(&requisicao.url());
     if requisicao.method() != &Method::Post || !conhecido {
         return Err(404);
     }
@@ -208,6 +217,8 @@ mod testes {
         assert!(matches!(entregue(), Recado::Novidade(_)));
         assert!(enviar(porta, "/abrir", &certo).starts_with("HTTP/1.1 204"));
         assert!(matches!(entregue(), Recado::Abrir));
+        assert!(enviar(porta, "/cursor", &certo).starts_with("HTTP/1.1 204"));
+        assert!(matches!(entregue(), Recado::Cursor));
         assert!(enviar(porta, "/outro", &certo).starts_with("HTTP/1.1 404"));
         // A busca de pedidos exige o token, e ninguém cria pedidos por aqui.
         assert!(enviar(porta, "/pedidos?recebido=0", "").starts_with("HTTP/1.1 401"));

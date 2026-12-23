@@ -4,6 +4,7 @@ mod agente;
 mod bandeja;
 mod conexao;
 mod controle;
+mod cursor;
 mod energia;
 mod mouse;
 mod painel;
@@ -42,12 +43,14 @@ fn main() {
             controle::abrir_pagina_da_chave,
             controle::pedir_permissao,
             controle::controlar_pc,
+            cursor::recolher_cursor,
             registrar_erro,
         ])
         .setup(|app| {
             app.set_activation_policy(ActivationPolicy::Accessory);
             let app = app.handle();
             painel::criar(app)?;
+            cursor::criar(app)?;
             bandeja::criar(app)?;
             mouse::vigiar(app);
             energia::vigiar(app);
