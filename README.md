@@ -1,26 +1,152 @@
 # Shark Island
 
-Uma pílula preta que nasce do notch, mostra em português o que o Claude Code está
-fazendo e guarda um pedaço de oceano com um tubarão.
+Uma pílula preta que nasce do notch do MacBook, com um pedaço de oceano e um tubarão.
+
+- **Mostra em português o que o Claude Code está fazendo**: lendo, editando, testando ou esperando por você.
+- **Controlar PC**: você escreve um pedido, e o Gemini, no plano grátis, usa os apps do Mac para cumpri-lo.
+
+![A pílula aberta, com o tubarão e as últimas ações do Claude Code](docs/imagens/pilula.webp)
+
+## Antes de começar
+
+- Um Mac com macOS 13 ou mais novo. Só foi testado em um MacBook com notch, chip M5 e macOS 27. Sem notch, a
+  pílula flutua embaixo da barra de menus.
+- Uns 5 GB livres e uns 15 minutos, quase todos de espera.
+- As duas partes são independentes: dá para usar só uma. A primeira precisa do
+  [Claude Code](https://code.claude.com/docs). A segunda, de uma conta Google.
+
+## Instalar
+
+O app é montado no seu próprio Mac. Cada comando é colado no **Terminal**, seguido de Enter.
+
+**1. Instale as ferramentas da Apple.** Se aparecer uma janela, clique em **Instalar** e espere terminar.
+Se disser que já estão instaladas, siga em frente.
+
+```bash
+xcode-select --install
+```
+
+**2. Instale o Node.** Baixe a versão **LTS** em <https://nodejs.org> e abra o instalador.
+
+**3. Instale o Rust.** Siga <https://rustup.rs> e aceite a opção padrão.
+
+**4. Feche o Terminal e abra de novo.** Digite `cd`, um espaço, arraste a pasta do projeto para a janela e
+aperte Enter.
+
+**5. Baixe as peças do projeto.**
+
+```bash
+./npm ci
+```
+
+**6. Monte o app.** Na primeira vez leva alguns minutos.
+
+```bash
+./npm run app
+```
+
+**7. Abra a pasta do app** e arraste o **Shark Island** para **Aplicativos**.
+
+```bash
+open src-tauri/target/release/bundle/macos
+```
+
+**8. Abra o Shark Island** em Aplicativos. A pílula aparece no notch, e um ícone de barbatana, na barra de menus.
+
+Para ver tudo funcionando com dados de mentira:
+
+```bash
+./npm run demo
+```
+
+## Ligar ao Claude Code
+
+```bash
+./npm run conectar
+```
+
+O comando guarda uma cópia de `~/.claude/settings.json` e acrescenta os avisos do Shark Island, sem mexer no resto.
+Depois, abra uma **nova** sessão do Claude Code.
+
+Os avisos vão só para o app, dentro do seu Mac. A pílula nunca mostra nem grava comandos completos,
+conteúdo de arquivos ou senhas.
+
+## Ligar o Controlar PC
+
+![O campo do Controlar PC, com as opções Leve, Padrão e Árduo](docs/imagens/controlar-pc.webp)
+
+> **No plano grátis, o Google pode usar o que você envia para melhorar os produtos dele, e pessoas podem ler.**
+> Não use com assuntos confidenciais.
+
+1. Crie uma chave grátis em <https://aistudio.google.com/apikey>. **Não ative a cobrança.**
+2. Clique na pílula e em **Controlar PC**, ou aperte **Control + Option + S**.
+3. Leia o aviso, clique em **Entendi**, cole a chave e aperte Enter. Ela fica nas Chaves do Mac.
+4. Clique em **Abrir Ajustes** e ligue o **Shark Island** em Acessibilidade.
+5. Volte à pílula, clique em **Já liguei** e peça, por exemplo: `abra o Editor de Texto e escreva oi`.
+
+O que ele faz e o que não faz:
+
+- **Pergunta Sim ou Não** antes de cliques como enviar, apagar, comprar ou publicar.
+- **Parar** interrompe na hora. O que já foi feito não é desfeito.
+- **Não lê nem preenche senhas** e bloqueia apps de banco, pagamento e investimento que reconhece pelo nome.
+  Um app desconhecido pode escapar, então fique de olho.
+- **Não mexe em sites.** No Safari, só usa o formulário de teste que vem com o app.
+
+Todas as travas, modelos e limites: [docs/controlar-pc.md](docs/controlar-pc.md).
+
+## Se algo der errado
+
+| O que aparece | O que fazer |
+|---|---|
+| "Falta instalar o Node" ou "o Rust" | Refaça o passo 2 ou 3 e abra um Terminal novo |
+| "Falta a Acessibilidade", mesmo com ela ligada | Veja [Atualizar](#atualizar): o macOS esquece a permissão a cada versão nova |
+| "O limite grátis acabou por agora" | Espere, ou escolha **Leve**. Os seus limites: <https://aistudio.google.com/rate-limit> |
+| "O Gemini está ocupado" | Tente de novo em alguns minutos |
+| A pílula não reage ao Claude Code | Abra uma sessão nova dele depois do `conectar` |
+
+O registro do app fica em `~/Library/Logs/com.sharkisland.app`. Ele guarda o nome das ferramentas e os erros,
+nunca o seu pedido nem a chave.
+
+## Atualizar
+
+1. No ícone da barra de menus, clique em **Sair**.
+2. Troque a pasta do projeto pela nova e repita os passos 5 a 7 de [Instalar](#instalar).
+3. Apague a permissão antiga e ligue o app de novo em Acessibilidade:
+
+```bash
+tccutil reset Accessibility com.sharkisland.app
+```
+
+## Desinstalar
+
+1. Desligue do Claude Code. Só os avisos do Shark Island são retirados:
+
+```bash
+./npm run desconectar
+```
+
+2. Na pílula, abra **Controlar PC**, clique em **Trocar chave** e em **Apagar chave**.
+3. Clique em **Sair** no ícone da barra de menus e jogue o app no Lixo.
+4. Apague também a chave em <https://aistudio.google.com/apikey>, se não for mais usá-la.
+
+## Todos os comandos
 
 | Comando | O que faz |
 |---|---|
-| `./npm run app` | Monta o app em `src-tauri/target/release/bundle/macos/Shark Island.app` |
-| `./npm run demo` | Abre o app e mostra todos os estados em sequência |
-| `./npm run cursor` | Com o app aberto, mostra o cursor do tubarão passeando pela tela |
-| `./npm run pergunta` | Com o app aberto, ensaia o Parar e o Sim/Não sem usar o Gemini |
-| `./npm run formulario` | Com o app aberto, preenche o formulário de teste no Safari, sem enviar e sem usar o Gemini |
-| `./npm run conectar` | Faz backup de `~/.claude/settings.json` e acrescenta os hooks |
-| `./npm run desconectar` | Remove só os hooks do Shark Island |
-| `./npm run test` | Roda os testes da interface e do app nativo |
-| `./npm run prints` | Tira os prints da interface em `prints/` |
-| `./npm run modelo` | Refaz o GLB a partir de `modelo-tubarao/` |
+| `./npm run app` | Monta o app |
+| `./npm run demo` | Mostra todos os estados em sequência |
+| `./npm run conectar` / `desconectar` | Liga e desliga os avisos do Claude Code |
+| `./npm run cursor` | Mostra o cursor do tubarão passeando pela tela |
+| `./npm run pergunta` | Ensaia o Parar e o Sim/Não, sem o Gemini |
+| `./npm run formulario` | Preenche o formulário de teste no Safari, sem enviar e sem o Gemini |
+| `./npm run test` | Roda os testes |
+| `./npm run prints` | Tira os prints da interface. Antes, uma vez: `./npm exec playwright-core install chromium` |
 
-O botão **Controlar PC**, ou Control + Option + S, abre um campo para pedir algo ao Mac.
-Enter envia, Esc fecha. Chave, privacidade e travas: [docs/controlar-pc.md](docs/controlar-pc.md).
+`cursor`, `pergunta` e `formulario` precisam do app aberto.
 
-Use `./npm`, com ponto e barra: ele usa o Node e o Rust guardados em `.ferramentas/`,
-sem instalar nada no Mac.
+## Para quem vai mexer no código
 
-Decisões em [DECISOES.md](DECISOES.md), plano em [PLANO.md](PLANO.md) e origem do modelo
-em [CREDITOS.md](CREDITOS.md).
+- `src/`: a interface, em TypeScript e Three.js.
+- `src-tauri/src/`: o app, em Rust com Tauri. O que é só do Mac no Controlar PC fica em `sistema/mac/`.
+- [DECISOES.md](DECISOES.md) explica as escolhas, e [CREDITOS.md](CREDITOS.md), a origem do modelo do tubarão.
+  **O modelo 3D não pode ser redistribuído.**

@@ -74,8 +74,8 @@ Embaixo do campo do pedido há três opções, e a sua escolha fica guardada:
 
 O modelo não consegue desligar nenhuma delas.
 
-- **Só existem cinco ferramentas**: abrir app, novo documento, escrever, ler a janela e clicar. Não há
-  tecla Enter, comando de Terminal nem script.
+- **Só existem sete ferramentas**: abrir app, novo documento, escrever, ler a janela, clicar, abrir o
+  formulário de teste e preencher um campo. Não há tecla Enter, comando de Terminal nem script.
 - **Clicar pergunta por padrão.** Só passam direto números, botões como Cancelar, Voltar, Buscar e
   Negrito, e opções de marcar sem palavras como enviar, apagar, comprar ou publicar. A lista está em
   `travas.rs`.
@@ -85,7 +85,9 @@ O modelo não consegue desligar nenhuma delas.
 - **Apps bloqueados**: bancos, pagamentos, investimentos, senhas, terminais, programação,
   automação, Ajustes e o próprio Shark Island. A lista vai por nome, então um app desconhecido
   pode escapar.
-- **Navegadores**: podem ser abertos, mas a página não é lida nem alterada por enquanto.
+- **Navegadores**: podem ser abertos, mas a página não é lida nem alterada. A única exceção é o formulário
+  de teste do próprio app, no Safari, reconhecido pelo endereço exato.
+- **Preencher não apaga**: só campos vazios são preenchidos, e o app confere o cursor antes e o texto depois.
 - **Campos de senha** são pulados na leitura e recusados na escrita.
 - **O que parece chave, código de 6 números ou cartão** é trocado por `[oculto]` antes de sair.
   Isso vale para o texto lido na janela, não para o que você escreve no pedido.

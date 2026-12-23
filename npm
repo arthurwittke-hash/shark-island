@@ -1,7 +1,21 @@
 #!/bin/sh
-# Usa o Node e o Rust guardados nesta pasta. Ex.: ./npm run demo
+# Usa o Node e o Rust de .ferramentas/, se existirem. Sem ela, usa os instalados no Mac.
+# Ex.: ./npm run demo
 raiz="$(cd "$(dirname "$0")" && pwd)"
-export RUSTUP_HOME="$raiz/.ferramentas/rustup" CARGO_HOME="$raiz/.ferramentas/cargo"
-export npm_config_cache="$raiz/.ferramentas/npm-cache" PLAYWRIGHT_BROWSERS_PATH="$raiz/.ferramentas/navegadores"
-export PATH="$raiz/.ferramentas/node/bin:$CARGO_HOME/bin:$PATH"
+locais="$raiz/.ferramentas"
+export PATH="$PATH:$HOME/.cargo/bin"
+if [ -d "$locais/node" ]; then
+  export npm_config_cache="$locais/npm-cache" PLAYWRIGHT_BROWSERS_PATH="$locais/navegadores"
+  export PATH="$locais/node/bin:$PATH"
+fi
+if [ -d "$locais/cargo" ]; then
+  export RUSTUP_HOME="$locais/rustup" CARGO_HOME="$locais/cargo"
+  export PATH="$CARGO_HOME/bin:$PATH"
+fi
+falta() {
+  echo "Falta instalar o $1. Veja \"Instalar\" no README.md." >&2
+  exit 1
+}
+command -v npm >/dev/null || falta Node
+command -v cargo >/dev/null || falta Rust
 exec npm "$@"

@@ -98,3 +98,8 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 - O Safari só escreve onde o cursor está e responde "certo" mesmo sem escrever. Por isso o app põe o cursor no campo, confere, escreve e lê o campo de volta.
 - Se o formulário já está na frente, o app não o abre de novo: o Safari recarregaria a página. Se ela recarregar mesmo assim, o campo é procurado outra vez.
 - `./npm run formulario` faz o preenchimento sem o Gemini, para testar sem gastar o limite grátis.
+
+## Etapa 4: instalação por outras pessoas
+
+- Cada pessoa monta o app no próprio Mac. Sem um certificado pago da Apple, um app pronto e baixado seria barrado pelo macOS.
+- O `./npm` usa a pasta `.ferramentas/` quando ela existe. Sem ela, usa o Node e o Rust instalados no Mac.
