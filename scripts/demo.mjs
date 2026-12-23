@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { NO_WINDOWS } from './caminhos.mjs';
 import { lerConexao } from './conexao.mjs';
 
 const APP = fileURLToPath(new URL('../src-tauri/target/release/bundle/macos/Shark Island.app', import.meta.url));
@@ -48,11 +49,7 @@ async function enviar(passo) {
 async function conectarAoApp() {
   const aberto = lerConexao();
   if (!aberto || !(await responde(aberto.url))) {
-    if (!existsSync(APP)) {
-      console.error('O app ainda não foi montado. Rode antes: ./npm run app');
-      process.exit(1);
-    }
-    execFileSync('open', [APP]);
+    abrirApp();
   }
   for (let vez = 0; vez < TENTATIVAS; vez++) {
     const conexao = lerConexao();
@@ -61,6 +58,17 @@ async function conectarAoApp() {
   }
   console.error('Não encontrei o Shark Island aberto. Abra o app e tente de novo.');
   process.exit(1);
+}
+
+function abrirApp() {
+  const falta = NO_WINDOWS
+    ? 'Abra o Shark Island e rode de novo.'
+    : !existsSync(APP) && 'O app ainda não foi montado. Rode antes: ./npm run app';
+  if (falta) {
+    console.error(falta);
+    process.exit(1);
+  }
+  execFileSync('open', [APP]);
 }
 
 function responde(url) {

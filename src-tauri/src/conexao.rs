@@ -5,7 +5,6 @@
 
 use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::{self, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 const BYTES_DO_TOKEN: usize = 32;
@@ -51,17 +50,12 @@ pub fn arquivo_em(pasta: &Path) -> PathBuf {
 }
 
 pub fn gravar(pasta: &Path, porta: u16, token: &Token) -> io::Result<()> {
-    DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(pasta)?;
+    let (mut criar_pasta, mut abrir) = (DirBuilder::new(), OpenOptions::new());
+    so_para_o_dono(&mut criar_pasta, &mut abrir);
+    criar_pasta.recursive(true).create(pasta)?;
     let provisorio = pasta.join(format!("{NOME_DO_ARQUIVO}.novo"));
     let _ = fs::remove_file(&provisorio);
-    let mut arquivo = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&provisorio)?;
+    let mut arquivo = abrir.write(true).create_new(true).open(&provisorio)?;
     write!(
         arquivo,
         "url = \"http://127.0.0.1:{porta}{CAMINHO}\"\nheader = \"{CABECALHO}: {}\"\n",
@@ -69,6 +63,17 @@ pub fn gravar(pasta: &Path, porta: u16, token: &Token) -> io::Result<()> {
     )?;
     fs::rename(provisorio, arquivo_em(pasta))
 }
+
+#[cfg(unix)]
+fn so_para_o_dono(pasta: &mut DirBuilder, arquivo: &mut OpenOptions) {
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+    pasta.mode(0o700);
+    arquivo.mode(0o600);
+}
+
+/// No Windows, a pasta AppData já nasce fechada para as outras contas do computador.
+#[cfg(windows)]
+fn so_para_o_dono(_: &mut DirBuilder, _: &mut OpenOptions) {}
 
 /// Apaga o arquivo só se ele ainda for desta execução do app.
 pub fn apagar(pasta: &Path, token: &Token) {
@@ -81,7 +86,6 @@ pub fn apagar(pasta: &Path, token: &Token) {
 #[cfg(test)]
 mod testes {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
     fn pasta_de_teste(nome: &str) -> PathBuf {
         std::env::temp_dir().join(format!("shark-island-{nome}-{}", std::process::id()))
@@ -110,8 +114,12 @@ mod testes {
         gravar(&pasta, 4321, &token).unwrap();
 
         let arquivo = arquivo_em(&pasta);
-        let modo = fs::metadata(&arquivo).unwrap().permissions().mode() & 0o777;
-        assert_eq!(modo, 0o600);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let modo = fs::metadata(&arquivo).unwrap().permissions().mode() & 0o777;
+            assert_eq!(modo, 0o600);
+        }
         assert!(fs::read_to_string(&arquivo)
             .unwrap()
             .contains("127.0.0.1:4321/evento"));

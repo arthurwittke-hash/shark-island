@@ -29,7 +29,8 @@ fn palavras(trecho: &str) -> Vec<&str> {
 type Classe = (u8, Icone, &'static str);
 
 fn classificar(palavras: &[&str]) -> Option<Classe> {
-    let programa = palavras.first()?.rsplit('/').next()?;
+    let programa = palavras.first()?.rsplit(['/', '\\']).next()?;
+    let programa = programa.strip_suffix(".exe").unwrap_or(programa);
     let acao = palavras.get(1).copied().unwrap_or_default();
     if GERENCIADORES.contains(&programa) {
         return classificar_script(palavras);

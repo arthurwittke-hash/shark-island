@@ -1,71 +1,61 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod acompanhamento;
-mod agente;
 mod bandeja;
 mod conexao;
-mod controle;
-mod cursor;
 mod energia;
-mod ensaio;
-mod freio;
 mod mouse;
+mod nativo;
 mod painel;
 mod servidor;
-mod sistema;
-mod teclado;
-mod tela;
-mod texto;
 mod tradutor;
 
+// O Controlar PC. Por enquanto, só no Mac.
+#[cfg(target_os = "macos")]
+mod acompanhamento;
+#[cfg(target_os = "macos")]
+mod agente;
+#[cfg(target_os = "macos")]
+mod controle;
+#[cfg(target_os = "macos")]
+mod cursor;
+#[cfg(target_os = "macos")]
+mod ensaio;
+#[cfg(target_os = "macos")]
+mod freio;
+#[cfg(target_os = "macos")]
+mod sistema;
+#[cfg(target_os = "macos")]
+mod teclado;
+#[cfg(target_os = "macos")]
+mod texto;
+
 use log::LevelFilter;
-use tauri::{ActivationPolicy, Manager, RunEvent};
+use tauri::{AppHandle, Builder, Manager, RunEvent, Wry};
 use tauri_plugin_log::{Target, TargetKind};
 
 fn main() {
-    let app = tauri::Builder::default()
+    #[cfg(windows)]
+    if nativo::ja_esta_aberto() {
+        return;
+    }
+
+    let comum = Builder::default()
         .plugin(registro())
-        .plugin(tauri_nspanel::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(mouse::AreaClicavel::default())
-        .manage(energia::Energia::default())
-        .manage(controle::Controle::default())
-        .manage(acompanhamento::EmCurso::default())
-        .invoke_handler(tauri::generate_handler![
-            painel::obter_medidas,
-            mouse::definir_area,
-            energia::obter_desenho,
-            teclado::usar_teclado,
-            controle::aviso_aceito,
-            controle::aceitar_aviso,
-            controle::ver_preparo,
-            controle::guardar_chave,
-            controle::apagar_chave,
-            controle::abrir_pagina_da_chave,
-            controle::pedir_permissao,
-            controle::controlar_pc,
-            acompanhamento::parar_pedido,
-            acompanhamento::responder_pergunta,
-            cursor::recolher_cursor,
-            ensaio::ensaiar_pergunta,
-            ensaio::ensaiar_formulario,
-            registrar_erro,
-        ])
+        .manage(energia::Energia::default());
+    let app = completar(comum)
         .setup(|app| {
-            app.set_activation_policy(ActivationPolicy::Accessory);
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let app = app.handle();
             painel::criar(app)?;
-            cursor::criar(app)?;
+            preparar_controle(app)?;
             bandeja::criar(app)?;
             mouse::vigiar(app);
             energia::vigiar(app);
             // Sem o servidor a pílula ainda abre; só não recebe novidades.
             if let Err(erro) = servidor::iniciar(app) {
                 log::error!("servidor local não iniciou: {erro}");
-            }
-            // Outro app pode já usar o atalho. O campo continua acessível com o mouse.
-            if let Err(erro) = teclado::criar_atalho(app) {
-                log::error!("atalho não registrado: {erro}");
             }
             log::info!("Shark Island pronto");
             Ok(())
@@ -81,6 +71,61 @@ fn main() {
             log::info!("Shark Island encerrado");
         }
     });
+}
+
+/// Junta o que só existe em um dos sistemas.
+#[cfg(target_os = "macos")]
+fn completar(comum: Builder<Wry>) -> Builder<Wry> {
+    comum
+        .plugin(tauri_nspanel::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .manage(controle::Controle::default())
+        .manage(acompanhamento::EmCurso::default())
+        .invoke_handler(tauri::generate_handler![
+            painel::obter_medidas,
+            mouse::definir_area,
+            energia::obter_desenho,
+            registrar_erro,
+            teclado::usar_teclado,
+            controle::aviso_aceito,
+            controle::aceitar_aviso,
+            controle::ver_preparo,
+            controle::guardar_chave,
+            controle::apagar_chave,
+            controle::abrir_pagina_da_chave,
+            controle::pedir_permissao,
+            controle::controlar_pc,
+            acompanhamento::parar_pedido,
+            acompanhamento::responder_pergunta,
+            cursor::recolher_cursor,
+            ensaio::ensaiar_pergunta,
+            ensaio::ensaiar_formulario,
+        ])
+}
+
+#[cfg(windows)]
+fn completar(comum: Builder<Wry>) -> Builder<Wry> {
+    comum.invoke_handler(tauri::generate_handler![
+        painel::obter_medidas,
+        mouse::definir_area,
+        energia::obter_desenho,
+        registrar_erro,
+    ])
+}
+
+#[cfg(target_os = "macos")]
+fn preparar_controle(app: &AppHandle) -> tauri::Result<()> {
+    cursor::criar(app)?;
+    // Outro app pode já usar o atalho. O campo continua acessível com o mouse.
+    if let Err(erro) = teclado::criar_atalho(app) {
+        log::error!("atalho não registrado: {erro}");
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn preparar_controle(_: &AppHandle) -> tauri::Result<()> {
+    Ok(())
 }
 
 /// Com `SHARK_ISLAND_DEPURAR=1`, o log também conta mudanças de tamanho e do mouse.

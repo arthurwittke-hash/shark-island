@@ -1,17 +1,18 @@
 //! Diz à interface quando vale a pena desenhar.
 
-use std::ptr::NonNull;
 use std::sync::Mutex;
 
-use block2::RcBlock;
-use objc2_app_kit::{
-    NSWorkspace, NSWorkspaceScreensDidSleepNotification, NSWorkspaceScreensDidWakeNotification,
-};
-use objc2_foundation::{
-    ns_string, NSDistributedNotificationCenter, NSNotification, NSNotificationCenter, NSString,
-};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
+
+use crate::nativo;
+
+/// O que o sistema conta sobre a tela.
+#[derive(Clone, Copy, Debug)]
+pub enum Tela {
+    Bloqueada(bool),
+    Apagada(bool),
+}
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Motivos {
@@ -71,38 +72,12 @@ fn mudar(app: &AppHandle, ajuste: impl FnOnce(&mut Motivos)) {
 }
 
 pub fn vigiar(app: &AppHandle) {
-    let distribuido = NSDistributedNotificationCenter::defaultCenter();
-    let telas = NSWorkspace::sharedWorkspace().notificationCenter();
-    let (dormiu, acordou) = unsafe {
-        (
-            NSWorkspaceScreensDidSleepNotification,
-            NSWorkspaceScreensDidWakeNotification,
-        )
-    };
-
-    let ligar = |centro: &NSNotificationCenter, aviso: &NSString, ajuste: fn(&mut Motivos)| {
-        let app = app.clone();
-        observar(centro, aviso, move || mudar(&app, ajuste));
-    };
-    ligar(&distribuido, ns_string!("com.apple.screenIsLocked"), |m| {
-        m.bloqueada = true
+    nativo::vigiar_energia(app, |app, tela| {
+        mudar(app, |motivos| match tela {
+            Tela::Bloqueada(sim) => motivos.bloqueada = sim,
+            Tela::Apagada(sim) => motivos.apagada = sim,
+        });
     });
-    ligar(
-        &distribuido,
-        ns_string!("com.apple.screenIsUnlocked"),
-        |m| m.bloqueada = false,
-    );
-    ligar(&telas, dormiu, |m| m.apagada = true);
-    ligar(&telas, acordou, |m| m.apagada = false);
-}
-
-/// Observa um aviso do macOS durante toda a vida do app.
-pub fn observar(centro: &NSNotificationCenter, aviso: &NSString, acao: impl Fn() + 'static) {
-    let bloco = RcBlock::new(move |_: NonNull<NSNotification>| acao());
-    let observador = unsafe {
-        centro.addObserverForName_object_queue_usingBlock(Some(aviso), None, None, &bloco)
-    };
-    std::mem::forget(observador);
 }
 
 #[cfg(test)]

@@ -27,6 +27,7 @@
     "web": "vite",
     "web:build": "tsc && vite build",
     "app": "tauri build --bundles app",
+    "app:windows": "node scripts/windows.mjs",
     "teste": "vitest run",
     "teste:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "conectar": "node scripts/conectar.mjs",

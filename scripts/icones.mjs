@@ -36,6 +36,6 @@ const pasta = mkdtempSync(join(tmpdir(), 'shark-icones-'));
 const fonte = join(pasta, 'app.png');
 await sharp(Buffer.from(app)).resize(1024).png().toFile(fonte);
 execFileSync('npx', ['tauri', 'icon', fonte, '-o', pasta], { stdio: 'inherit' });
-for (const nome of ['icon.icns', '128x128.png', '32x32.png']) copyFileSync(join(pasta, nome), join(DESTINO, nome));
+for (const nome of ['icon.icns', 'icon.ico', '128x128.png', '32x32.png']) copyFileSync(join(pasta, nome), join(DESTINO, nome));
 copyFileSync(fonte, join(DESTINO, 'icone.png'));
 rmSync(pasta, { recursive: true });

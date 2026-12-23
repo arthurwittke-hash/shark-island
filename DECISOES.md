@@ -100,3 +100,10 @@ Substitui a primeira ideia, de mandar os pedidos a uma sessão do Claude Code. D
 - Cada pessoa monta o app no próprio Mac. Sem um certificado pago da Apple, um app pronto e baixado seria barrado pelo macOS.
 - O `./npm` usa a pasta `.ferramentas/` quando ela existe. Sem ela, usa o Node e o Rust instalados no Mac.
 - Licença **MIT** para o código. O modelo do tubarão fica de fora: a licença dele é outra.
+
+## Windows, parte 1
+
+- **Primeiro a pílula, depois o Controlar PC.** Ler e clicar em outros apps usa funções bem diferentes no Windows. O botão fica escondido até existir.
+- **O que muda entre os sistemas fica em `nativo/mac` e `nativo/win`**, com as mesmas funções. O resto do código é um só.
+- **O mouse é consultado 20 vezes por segundo.** Um gancho global poderia atrasar o mouse de todos os apps.
+- **Uma pasta em .zip, sem instalador.** É o mais simples para testar e para remover.

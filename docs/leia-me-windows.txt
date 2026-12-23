@@ -1,0 +1,46 @@
+SHARK ISLAND PARA WINDOWS 10 E 11 (64 bits)
+
+Versão de teste. O botão "Controlar PC" ainda não existe no Windows.
+
+
+ANTES DE COMEÇAR
+Abra Configurações > Sistema > Sobre e olhe "Tipo de sistema". Precisa
+estar escrito "64 bits" e "processador baseado em x64".
+
+
+ABRIR
+1. Extraia a pasta inteira do .zip. Não abra o app de dentro do .zip.
+2. Dê dois cliques em "Shark Island".
+3. O Windows pode avisar que não conhece o app, porque ele não tem
+   certificado pago. Se você confia em quem mandou este arquivo, clique
+   em "Mais informações" e em "Executar assim mesmo".
+
+A pílula aparece no alto da tela, no meio. O ícone fica perto do relógio.
+Ele pode estar escondido na setinha.
+
+
+VER FUNCIONANDO
+1. Instale o Node (versão LTS): https://nodejs.org
+2. Com o app aberto, dê dois cliques em "Demonstracao".
+
+
+LIGAR AO CLAUDE CODE
+1. Dê dois cliques em "Conectar". Ele guarda uma cópia dos seus ajustes.
+2. Abra uma sessão nova do Claude Code.
+
+Para desfazer, dê dois cliques em "Desconectar".
+
+
+SE NADA APARECER
+O app usa o WebView2, que já vem no Windows 11 e quase sempre no 10. Se
+faltar, baixe na Microsoft:
+https://developer.microsoft.com/microsoft-edge/webview2
+
+O registro de erros fica em:
+%LOCALAPPDATA%\com.sharkisland.app\logs
+
+
+REMOVER
+1. Dê dois cliques em "Desconectar".
+2. Clique no ícone perto do relógio e em "Sair".
+3. Apague esta pasta.

@@ -11,8 +11,8 @@ use tauri::{AppHandle, Emitter, WebviewUrl};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask};
 
 use crate::freio::Freio;
+use crate::nativo::tela;
 use crate::sistema;
-use crate::tela;
 use classe::PainelCursor;
 
 const ROTULO: &str = "cursor";

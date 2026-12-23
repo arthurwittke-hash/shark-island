@@ -1,9 +1,8 @@
 // Lê o endereço e o token que o app aberto grava fora do repositório.
 import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { arquivoDaConexao } from './caminhos.mjs';
 
-const ARQUIVO = join(homedir(), 'Library/Application Support/com.sharkisland.app/conexao.curl');
+const ARQUIVO = arquivoDaConexao();
 
 /** Devolve null com o app fechado. */
 export function lerConexao() {

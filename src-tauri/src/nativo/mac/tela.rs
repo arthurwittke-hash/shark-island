@@ -4,20 +4,8 @@ use objc2::rc::Retained;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSScreen;
 use objc2_foundation::NSRect;
-use serde::Serialize;
 
-/// Respiro entre a barra de menus e a pílula flutuante, em telas sem notch.
-const RESPIRO_FLUTUANTE: f64 = 6.0;
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Medidas {
-    pub tem_notch: bool,
-    pub largura_notch: f64,
-    pub altura_notch: f64,
-    /// Distância entre o topo da tela e o topo da pílula.
-    pub margem_topo: f64,
-}
+use crate::painel::Medidas;
 
 /// O que o macOS informa sobre uma tela, em pontos.
 struct Leitura {
@@ -68,12 +56,7 @@ fn calcular(leitura: &Leitura) -> Medidas {
             margem_topo: 0.0,
         };
     }
-    Medidas {
-        tem_notch,
-        largura_notch: 0.0,
-        altura_notch: 0.0,
-        margem_topo: leitura.altura_barra.max(0.0) + RESPIRO_FLUTUANTE,
-    }
+    Medidas::flutuante(leitura.altura_barra)
 }
 
 #[cfg(test)]
@@ -104,7 +87,6 @@ mod testes {
             recuo_topo: 0.0,
             altura_barra: 24.0,
         });
-        assert!(!medidas.tem_notch);
-        assert_eq!(medidas.margem_topo, 24.0 + RESPIRO_FLUTUANTE);
+        assert_eq!(medidas, Medidas::flutuante(24.0));
     }
 }

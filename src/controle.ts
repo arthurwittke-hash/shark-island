@@ -13,6 +13,7 @@ import type { Pergunta, Tela } from './estado/tipos';
 import { Campo } from './pilula/campo';
 import { escolhaDeModo } from './modo';
 import { elemento } from './pilula/elemento';
+import { TEM_CONTROLE } from './plataforma';
 import type { Desfecho, Ensaio, Ponte, Preparo } from './ponte/ponte';
 
 type Mudar = (mudanca: (estado: logica.Estado, agora: number) => logica.Estado) => void;
@@ -50,6 +51,7 @@ export class Controle {
     this.chave = new Campo('tela-chave', { ...comuns, aoEnviar: (chave) => void this.guardarChave(chave) });
     this.pedido = new Campo('tela-pedido', { ...comuns, aoEnviar: (texto) => void this.enviar(texto) });
     window.addEventListener('blur', () => mudar(logica.pararDeEscrever));
+    elemento('controlar').hidden = !TEM_CONTROLE;
     this.ligarBotoes();
     ponte.aoAndar((passo) => mudar((estado) => logica.andar(estado, passo)));
     ponte.aoPerguntar((pergunta) => this.perguntar(pergunta));
@@ -58,7 +60,7 @@ export class Controle {
 
   /** Na primeira vez, o aviso de privacidade aparece antes de qualquer outra coisa. */
   async avisarNaPrimeiraVez(): Promise<void> {
-    if (!(await this.ponte.avisoAceito())) this.mostrar('aviso');
+    if (TEM_CONTROLE && !(await this.ponte.avisoAceito())) this.mostrar('aviso');
   }
 
   async abrir(): Promise<void> {

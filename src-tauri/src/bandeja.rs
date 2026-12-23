@@ -1,18 +1,23 @@
-//! Ícone na barra de menus: Mostrar, Pausar e Sair.
+//! Ícone na barra de menus do Mac ou perto do relógio do Windows: Mostrar, Pausar e Sair.
 
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Wry};
 
+#[cfg(target_os = "macos")]
 use crate::acompanhamento;
 use crate::energia;
-use crate::painel;
+use crate::nativo;
 
 const MOSTRAR: &str = "mostrar";
 const PAUSAR: &str = "pausar";
 const SAIR: &str = "sair";
+/// O macOS pinta a silhueta conforme a barra. O Windows não: lá vai o ícone colorido.
+#[cfg(target_os = "macos")]
 const ICONE: &[u8] = include_bytes!("../icons/bandeja.png");
+#[cfg(windows)]
+const ICONE: &[u8] = include_bytes!("../icons/32x32.png");
 
 pub fn criar(app: &AppHandle) -> tauri::Result<()> {
     let mostrar = MenuItem::with_id(app, MOSTRAR, "Mostrar", true, None::<&str>)?;
@@ -40,13 +45,12 @@ pub fn criar(app: &AppHandle) -> tauri::Result<()> {
 }
 
 pub fn exibir(app: &AppHandle) {
-    if let Some(painel) = painel::obter(app) {
-        painel.order_front_regardless();
-    }
+    nativo::mostrar_painel(app);
     let _ = app.emit("mostrar", ());
 }
 
 fn pausar_ou_continuar(app: &AppHandle, item: &MenuItem<Wry>, pausado: bool) {
+    #[cfg(target_os = "macos")]
     if pausado {
         acompanhamento::parar(app);
     }

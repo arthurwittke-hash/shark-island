@@ -2931,6 +2931,7 @@ dependencies = [
  "tauri-plugin-log",
  "tiny_http",
  "ureq",
+ "windows",
 ]
 
 [[package]]

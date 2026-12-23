@@ -5,7 +5,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-use crate::painel;
+use crate::nativo::painel;
+use crate::painel::ROTULO;
 
 static LIBERADO: AtomicBool = AtomicBool::new(false);
 
@@ -37,7 +38,7 @@ fn pegar(app: &AppHandle) {
     LIBERADO.store(true, Ordering::Relaxed);
     painel.order_front_regardless();
     painel.make_key_window();
-    if let Some(janela) = app.get_webview_window(painel::ROTULO) {
+    if let Some(janela) = app.get_webview_window(ROTULO) {
         let _ = janela.as_ref().set_focus();
     }
     log::debug!("teclado na pílula: {}", painel.as_panel().isKeyWindow());

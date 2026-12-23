@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { conectar, desconectar, estaConectado } from './hooks.mjs';
+import { conectar, desconectar, estaConectado, hookDoWindows } from './hooks.mjs';
 
 const MEUS = {
   model: 'opus',
@@ -38,6 +38,17 @@ describe('hooks', () => {
         expect(hook.command).not.toMatch(/X-Shark-Token/);
       }
     }
+  });
+
+  it('no Windows usa caminhos completos e também se desfaz', () => {
+    const pc = { SystemRoot: 'C:\\Windows', APPDATA: 'C:\\Users\\Ana Maria\\AppData\\Roaming' };
+    const novo = conectar(MEUS, hookDoWindows(pc));
+    const [hook] = novo.hooks.Stop[0].hooks;
+    expect(hook.command).toBe('C:\\Windows\\System32\\cmd.exe');
+    expect(hook.args).toContain('C:\\Windows\\System32\\curl.exe');
+    expect(hook.args.at(-1)).toBe('C:\\Users\\Ana Maria\\AppData\\Roaming\\com.sharkisland.app\\conexao.curl');
+    expect(conectar(novo, hookDoWindows(pc))).toEqual(novo);
+    expect(desconectar(novo)).toEqual(MEUS);
   });
 
   it('falha em silêncio com o app fechado', () => {

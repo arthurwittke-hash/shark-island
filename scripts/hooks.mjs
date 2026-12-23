@@ -1,16 +1,30 @@
 // Regras para acrescentar e retirar os hooks do Shark Island, sem tocar nos outros.
 
-const ARQUIVO_CONEXAO = 'Library/Application Support/com.sharkisland.app/conexao.curl';
+import { win32 } from 'node:path';
+import { citaConexao, CONEXAO_NO_MAC, conexaoNoWindows, NO_WINDOWS } from './caminhos.mjs';
 
 /**
  * Lê endereço e token do arquivo privado, então eles nunca aparecem no settings.json
  * nem na lista de processos. Com o app fechado o arquivo não existe e nada acontece.
  */
-const COMANDO = [
-  `c="$HOME/${ARQUIVO_CONEXAO}"`,
-  `[ -r "$c" ] && /usr/bin/curl -q -s -m 2 --noproxy '*' -o /dev/null -H 'Content-Type: application/json' --data-binary @- -K "$c" 2>/dev/null`,
-  'exit 0',
-].join('; ');
+const NO_MAC = {
+  command: [
+    `c="$HOME/${CONEXAO_NO_MAC}"`,
+    `[ -r "$c" ] && /usr/bin/curl -q -s -m 2 --noproxy '*' -o /dev/null -H 'Content-Type: application/json' --data-binary @- -K "$c" 2>/dev/null`,
+    'exit 0',
+  ].join('; '),
+};
+
+/** No Windows não há shell garantido, então o cmd é chamado direto, com caminhos completos. */
+export function hookDoWindows({ SystemRoot, APPDATA }) {
+  const sistema = (programa) => win32.join(SystemRoot, 'System32', programa);
+  const conexao = conexaoNoWindows(APPDATA);
+  const enviar = ['-q', '-s', '-m', '2', '--noproxy', '*', '-o', 'NUL', '-H', 'Content-Type: application/json'];
+  return {
+    command: sistema('cmd.exe'),
+    args: ['/d', '/c', 'if', 'exist', conexao, sistema('curl.exe'), ...enviar, '--data-binary', '@-', '-K', conexao],
+  };
+}
 
 const EVENTOS = {
   UserPromptSubmit: null,
@@ -26,13 +40,14 @@ const EVENTOS = {
   SessionEnd: null,
 };
 
-const ehNosso = (hook) => typeof hook?.command === 'string' && hook.command.includes(ARQUIVO_CONEXAO);
+const ehNosso = (hook) =>
+  typeof hook?.command === 'string' && citaConexao([hook.command, ...(hook.args ?? [])].join(' '));
 
-export function conectar(ajustes) {
+export function conectar(ajustes, chamada = NO_WINDOWS ? hookDoWindows(process.env) : NO_MAC) {
   const novo = desconectar(ajustes);
   novo.hooks ??= {};
   for (const [evento, matcher] of Object.entries(EVENTOS)) {
-    const grupo = { hooks: [{ type: 'command', command: COMANDO, async: true, timeout: 5 }] };
+    const grupo = { hooks: [{ type: 'command', ...chamada, async: true, timeout: 5 }] };
     if (matcher) grupo.matcher = matcher;
     novo.hooks[evento] = [...(novo.hooks[evento] ?? []), grupo];
   }
