@@ -1,0 +1,39 @@
+{
+  "name": "shark-island",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "tauri dev",
+    "web": "vite",
+    "web:build": "tsc && vite build",
+    "app": "tauri build --bundles app",
+    "teste": "vitest run",
+    "teste:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "conectar": "node scripts/conectar.mjs",
+    "desconectar": "node scripts/desconectar.mjs",
+    "demo": "node scripts/demo.mjs",
+    "modelo": "node scripts/preparar-modelo.mjs",
+    "icones": "node scripts/icones.mjs",
+    "prints": "node scripts/prints.mjs",
+    "test": "npm run teste && npm run teste:rust"
+  }
+}

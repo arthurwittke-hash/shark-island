@@ -1,0 +1,73 @@
+/** Prévia no navegador, só em desenvolvimento: finge o macOS para testes e prints. */
+import type { Novidade } from '../estado/tipos';
+import type { Medidas } from '../pilula/medidas';
+import type { Desenho, Ponte } from './ponte';
+
+const MEDIDAS_14_POLEGADAS: Medidas = { temNotch: true, larguraNotch: 185, alturaNotch: 32, margemTopo: 0 };
+const MEDIDAS_SEM_NOTCH: Medidas = { temNotch: false, larguraNotch: 0, alturaNotch: 0, margemTopo: 30 };
+
+export interface Previa {
+  receber(novidade: Partial<Novidade>): void;
+  desenhar(desenho: Desenho): void;
+  mostrar(): void;
+  mouse(dentro: boolean): void;
+  /** Congela o relógio da cena num instante, em segundos. */
+  congelar?(tempo: number | null): void;
+  quadros?: number;
+}
+
+declare global {
+  interface Window {
+    previa: Previa;
+  }
+}
+
+const NOVIDADE_PADRAO: Novidade = {
+  tipo: 'acao',
+  frase: 'Lendo main.ts',
+  icone: 'ler',
+  projeto: 'shark-island',
+  fonte: 'previa',
+  sessao: 'previa',
+  grupo: 0,
+};
+
+export function ponteDoNavegador(): Ponte {
+  const semNotch = new URLSearchParams(location.search).has('sem-notch');
+  const medidas = semNotch ? MEDIDAS_SEM_NOTCH : MEDIDAS_14_POLEGADAS;
+  let grupo = 0;
+  let aoReceber = (_: Novidade): void => {};
+  let aoDesenhar = (_: Desenho): void => {};
+  let aoMostrar = (): void => {};
+  let aoMouse = (_: boolean): void => {};
+
+  window.previa = {
+    receber: (parte) => aoReceber({ ...NOVIDADE_PADRAO, grupo: ++grupo, ...parte }),
+    desenhar: (desenho) => aoDesenhar(desenho),
+    mostrar: () => aoMostrar(),
+    mouse: (dentro) => aoMouse(dentro),
+  };
+  montarMesa(medidas);
+
+  return {
+    medidas: async () => medidas,
+    desenho: async () => ({ ativo: true, pausado: false }),
+    aoMudarMedidas: () => {},
+    aoMudarDesenho: (acao) => (aoDesenhar = acao),
+    aoReceber: (acao) => (aoReceber = acao),
+    aoMoverMouse: (acao) => (aoMouse = acao),
+    aoMostrar: (acao) => (aoMostrar = acao),
+    definirArea: () => {},
+    registrarErro: (mensagem) => console.error(mensagem),
+  };
+}
+
+/** Papel de parede e câmera de mentira, para julgar a pílula em contexto. */
+function montarMesa(medidas: Medidas): void {
+  document.documentElement.style.background = 'linear-gradient(#b9c6cf, #7d8f9c) fixed';
+  if (!medidas.temNotch) return;
+  const camera = document.createElement('div');
+  camera.style.cssText = `position:fixed;top:0;left:50%;translate:-50%;z-index:9;pointer-events:none;
+    width:${medidas.larguraNotch}px;height:${medidas.alturaNotch}px;background:#000;border-radius:0 0 10px 10px`;
+  document.body.append(camera);
+}

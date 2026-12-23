@@ -1,0 +1,156 @@
+:root {
+  --branco: #f4f8fb;
+  --bruma: #a9c3d3;
+  --coral: #ff8a73;
+  --respiro: 24px;
+  --rapido: 140ms;
+  font: 13px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--branco);
+  background: transparent;
+}
+
+* {
+  margin: 0;
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+#pilula {
+  position: absolute;
+  width: 640px;
+  height: 420px;
+  left: calc(50% - 320px);
+  background: #000;
+  outline: none;
+}
+
+#oceano {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#resumo {
+  position: absolute;
+  left: calc(50% - var(--largura) / 2 + var(--respiro));
+  top: calc(var(--topo) + var(--faixa));
+  height: 60px;
+  max-width: calc(var(--largura) * 0.6);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  transition: opacity var(--rapido) ease-out;
+}
+
+#resumo > div {
+  min-width: 0;
+}
+
+svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#icone {
+  flex: none;
+  color: var(--bruma);
+}
+
+#frase {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#projeto {
+  font-size: 11px;
+  color: var(--bruma);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#projeto:empty {
+  display: none;
+}
+
+[data-atencao] #frase,
+[data-atencao] #icone {
+  color: var(--coral);
+}
+
+[data-tamanho='pausada'] #resumo,
+[data-tamanho='repouso'] #resumo {
+  opacity: 0;
+}
+
+#historico {
+  position: absolute;
+  left: calc(50% - var(--largura) / 2 + var(--respiro));
+  width: calc(var(--largura) - var(--respiro) * 2);
+  top: calc(var(--topo) + var(--altura) - 144px);
+  padding: 0;
+  list-style: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--rapido) ease-out;
+}
+
+[data-tamanho='aberta'] #historico {
+  opacity: 1;
+}
+
+#historico li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 11px;
+  height: 26px;
+}
+
+#historico svg {
+  width: 14px;
+  height: 14px;
+  color: var(--bruma);
+}
+
+#historico span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#historico time {
+  font-size: 11px;
+  color: var(--bruma);
+  font-variant-numeric: tabular-nums;
+}
+
+#historico li[data-atencao],
+#historico li[data-atencao] svg {
+  color: var(--coral);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #resumo,
+  #historico {
+    transition-duration: 1ms;
+  }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Shark Island</title>
+    <link rel="stylesheet" href="/src/estilo.css" />
+  </head>
+  <body>
+    <main id="pilula" role="button" tabindex="-1" aria-label="Shark Island">
+      <canvas id="oceano" aria-hidden="true"></canvas>
+      <section id="resumo" aria-live="polite">
+        <span id="icone"></span>
+        <div>
+          <p id="frase"></p>
+          <p id="projeto"></p>
+        </div>
+      </section>
+      <ol id="historico" aria-label="Últimas ações"></ol>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

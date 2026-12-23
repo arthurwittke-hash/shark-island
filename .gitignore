@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+dist/
+.ferramentas/
+src-tauri/target/
+src-tauri/gen/
+prints/
+# Modelo original: licença não permite redistribuir. Só o GLB otimizado entra.
+modelo-tubarao/

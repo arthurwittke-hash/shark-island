@@ -1,0 +1,7 @@
+#!/bin/sh
+# Usa o Node e o Rust guardados nesta pasta. Ex.: ./npm run demo
+raiz="$(cd "$(dirname "$0")" && pwd)"
+export RUSTUP_HOME="$raiz/.ferramentas/rustup" CARGO_HOME="$raiz/.ferramentas/cargo"
+export npm_config_cache="$raiz/.ferramentas/npm-cache" PLAYWRIGHT_BROWSERS_PATH="$raiz/.ferramentas/navegadores"
+export PATH="$raiz/.ferramentas/node/bin:$CARGO_HOME/bin:$PATH"
+exec npm "$@"
