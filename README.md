@@ -149,4 +149,4 @@ tccutil reset Accessibility com.sharkisland.app
 - `src/`: a interface, em TypeScript e Three.js.
 - `src-tauri/src/`: o app, em Rust com Tauri. O que é só do Mac no Controlar PC fica em `sistema/mac/`.
 - [DECISOES.md](DECISOES.md) explica as escolhas, e [CREDITOS.md](CREDITOS.md), a origem do modelo do tubarão.
-  **O modelo 3D não pode ser redistribuído.**
+- O código usa a licença [MIT](LICENSE). **O modelo 3D do tubarão fica de fora**: a licença dele é outra.

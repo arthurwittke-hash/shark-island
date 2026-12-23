@@ -27,6 +27,8 @@ O nado é próprio, feito em shader.
 
 ## Código
 
+O código do Shark Island usa a licença [MIT](LICENSE). Ela não vale para o modelo do tubarão.
+
 Three.js, Tauri e plugins, tauri-nspanel, tiny_http, glTF Transform, meshoptimizer, sharp,
 Vite, Vitest e Playwright, cada um com a sua licença de código aberto.
 

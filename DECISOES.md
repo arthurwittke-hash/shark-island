@@ -43,18 +43,14 @@
 - **Em repouso o laço dorme entre os quadros**, em vez de acordar a cada quadro da tela.
 - **Na volta do "Terminei" o tubarão passa mais perto**, porque no fundo ele perdia a luz.
 
-## Pedidos pela pílula, etapa 1
+## Escrever na pílula
 
-- **O texto chega à sessão por channels**, o recurso do Claude Code para isso. O motivo e as alternativas estão em [docs/comandos.md](docs/comandos.md).
 - **O atalho é Control + Option + S.** Nenhum atalho ativo do macOS usa essa combinação.
 - **A pílula só recebe o teclado enquanto você escreve.** O app em que você estava continua na frente e recebe o teclado de volta ao enviar ou fechar.
-- **Sem sessão aberta, o pedido é recusado e o texto fica no campo.** Guardar para depois faria o Claude agir numa hora inesperada.
-- **Se duas sessões abrirem, vale a mais nova.**
-- **A sessão roda na pasta `sessao/`**, com regras e ajustes próprios, separada do código do app.
 
 ## Controlar PC, etapa 1
 
-Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.md](docs/controlar-pc.md).
+Substitui a primeira ideia, de mandar os pedidos a uma sessão do Claude Code. Detalhes em [docs/controlar-pc.md](docs/controlar-pc.md).
 
 - **Modelo `gemini-helium`**, o mais capaz do plano grátis, com raciocínio baixo para responder rápido.
 - **O clique ficou para a etapa 2**, junto com o Sim/Não. Um clique pode enviar ou apagar, e a trava precisa existir antes.
@@ -103,3 +99,4 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 
 - Cada pessoa monta o app no próprio Mac. Sem um certificado pago da Apple, um app pronto e baixado seria barrado pelo macOS.
 - O `./npm` usa a pasta `.ferramentas/` quando ela existe. Sem ela, usa o Node e o Rust instalados no Mac.
+- Licença **MIT** para o código. O modelo do tubarão fica de fora: a licença dele é outra.

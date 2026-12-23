@@ -22,8 +22,6 @@ pub const CAMINHO_PERGUNTA: &str = "/pergunta";
 pub const CAMINHO_PREENCHER: &str = "/preencher";
 /// A página do formulário de teste. É a única rota sem token: o Safari não tem como mandá-lo.
 pub const CAMINHO_FORMULARIO: &str = "/formulario";
-/// O canal da sessão busca aqui os pedidos escritos na pílula.
-pub const CAMINHO_PEDIDOS: &str = "/pedidos";
 
 pub struct Token(String);
 

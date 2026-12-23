@@ -11,7 +11,6 @@ mod ensaio;
 mod freio;
 mod mouse;
 mod painel;
-mod pedidos;
 mod servidor;
 mod sistema;
 mod teclado;
@@ -30,7 +29,6 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(mouse::AreaClicavel::default())
         .manage(energia::Energia::default())
-        .manage(pedidos::Pedidos::default())
         .manage(controle::Controle::default())
         .manage(acompanhamento::EmCurso::default())
         .invoke_handler(tauri::generate_handler![
@@ -38,7 +36,6 @@ fn main() {
             mouse::definir_area,
             energia::obter_desenho,
             teclado::usar_teclado,
-            pedidos::enviar_pedido,
             controle::aviso_aceito,
             controle::aceitar_aviso,
             controle::ver_preparo,

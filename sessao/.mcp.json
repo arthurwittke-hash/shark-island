@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "shark-island": {
-      "command": "../.ferramentas/node/bin/node",
-      "args": ["../canal/canal.mjs"],
-      "env": { "SHARK_CANAL": "${SHARK_CANAL:-}" }
-    }
-  }
-}
