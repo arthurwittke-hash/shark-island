@@ -1,3 +1,4 @@
+import { MAXIMO_HISTORICO } from '../estado/estado';
 import { describe, expect, it } from 'vitest';
 import { caixaPara, faixaDaCamera, PALCO, type Medidas } from './medidas';
 import { contornoFlutuante, contornoNotch } from './forma';
@@ -19,7 +20,7 @@ describe('medidas', () => {
 
   it('nunca passa da janela', () => {
     for (const medidas of [notch, semNotch]) {
-      const caixa = caixaPara('aberta', medidas);
+      const caixa = caixaPara('aberta', medidas, MAXIMO_HISTORICO);
       expect(caixa.altura + medidas.margemTopo).toBeLessThanOrEqual(PALCO.altura);
       expect(caixa.largura).toBeLessThan(PALCO.largura);
     }

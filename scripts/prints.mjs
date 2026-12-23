@@ -20,15 +20,15 @@ const HISTORICO = [
 
 /** Cada cena: o que acontece antes do print e em que instante o relógio congela. */
 const CENAS = {
-  '1-repouso': { tempo: 4 },
+  '1-repouso': { tempo: 6.5 },
   '2-atividade': { eventos: [acao], tempo: 6 },
   '3-aberta': { eventos: HISTORICO, aberta: true, tempo: 6 },
   '4-preciso-de-voce': { eventos: [{ tipo: 'atencao', frase: 'Preciso de você', icone: 'atencao' }], tempo: 9 },
   '5-sem-notch': { url: '?sem-notch', eventos: [acao], tempo: 6 },
-  'nado-1-calmo': { aberta: true, tempo: 5 },
+  'nado-1-calmo': { aberta: true, tempo: 3 },
   'nado-2-trabalhando': { eventos: HISTORICO, aberta: true, tempo: 9.4 },
   'nado-3-chamando': { eventos: [...HISTORICO, { tipo: 'atencao', frase: 'Preciso de você', icone: 'atencao' }], aberta: true, tempo: 12 },
-  'nado-4-terminei': { eventos: [...HISTORICO, { tipo: 'fim', frase: 'Terminei', icone: 'pronto' }], aberta: true, tempo: 2.2 },
+  'nado-4-terminei': { eventos: [...HISTORICO, { tipo: 'fim', frase: 'Terminei', icone: 'pronto' }], aberta: true, tempo: 3.5 },
 };
 
 const servidor = await createServer({ server: { port: 1430, strictPort: false }, logLevel: 'error' });
@@ -38,8 +38,7 @@ const navegador = await chromium.launch({ args: ['--use-angle=metal', '--enable-
 mkdirSync(DESTINO, { recursive: true });
 let falhas = 0;
 
-for (const [nome, cena] of Object.entries(CENAS)) {
-  if (!nome.includes(filtro)) continue;
+await Promise.all(Object.entries(CENAS).filter(([nome]) => nome.includes(filtro)).map(async ([nome, cena]) => {
   const pagina = await navegador.newPage({ viewport: TELA, deviceScaleFactor: 2 });
   const reclamar = (texto) => {
     falhas++;
@@ -57,7 +56,7 @@ for (const [nome, cena] of Object.entries(CENAS)) {
   await pagina.evaluate((tempo) => window.previa.congelar?.(tempo), cena.tempo);
   await pagina.screenshot({ path: `${DESTINO}${nome}.png` });
   await pagina.close();
-}
+}));
 
 await navegador.close();
 await servidor.close();

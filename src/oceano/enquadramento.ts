@@ -1,8 +1,6 @@
 import type { PerspectiveCamera } from 'three';
-import { PALCO, type Caixa, type Tamanho } from '../pilula/medidas';
+import { ALTURA_CENA_ABERTA, PALCO, type Caixa, type Tamanho } from '../pilula/medidas';
 
-/** Altura de água na pílula aberta. O resto é a lista de ações. */
-const ALTURA_CENA_ABERTA = 218;
 const DISTANCIA_CAMERA = 6;
 const PERTO = 0.1;
 const LONGE = 40;

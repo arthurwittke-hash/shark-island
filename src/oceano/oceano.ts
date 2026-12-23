@@ -1,10 +1,12 @@
-import { PerspectiveCamera, Scene, Vector2, Vector4, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, PerspectiveCamera, Scene, Vector2, Vector4, WebGLRenderer } from 'three';
 import type { Humor } from '../estado/tipos';
 import { faixaDaCamera, PALCO, type Caixa, type Medidas, type Tamanho } from '../pilula/medidas';
 import { Mola } from '../pilula/mola';
 import { criarAgua, criarMoldura } from './agua';
 import { alcanceVisivel, composicaoPara, enquadrar, quadroDaCena, type Quadro } from './enquadramento';
+import { Comportamento } from './comportamento';
 import { criarParticulas } from './particulas';
+import { criarLuzes, Tubarao } from './tubarao';
 
 const DENSIDADE_MAXIMA = 2;
 const PASSO_MAXIMO = 0.1;
@@ -37,6 +39,10 @@ export class Oceano {
   private tempo = 0;
   private ultimo = 0;
   private humor: Humor = 'calmo';
+  private readonly tubarao = new Tubarao();
+  private readonly comportamento = new Comportamento();
+  /** Termina quando o tubarão está na água. Falha se o modelo não carregar. */
+  readonly pronto: Promise<void>;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -48,9 +54,11 @@ export class Oceano {
     this.renderizador.setSize(PALCO.largura, PALCO.altura, false);
     this.renderizador.setClearColor(0x000000);
     this.renderizador.setScissorTest(true);
-    this.camera.matrixAutoUpdate = true;
+    this.renderizador.toneMapping = ACESFilmicToneMapping;
     this.cena.add(criarAgua(this.uniformes), criarParticulas(this.uniformes), criarMoldura(this.uniformes));
 
+    this.cena.add(...criarLuzes(), this.tubarao.raiz);
+    this.pronto = this.tubarao.carregar(this.uniformes);
     this.mudarMedidas(medidas);
 
     const inicial = composicaoPara('repouso', caixa, faixaDaCamera(medidas));
@@ -71,11 +79,13 @@ export class Oceano {
     levar(this.centroX, alvo.centroX);
     levar(this.centroY, alvo.centroY);
     levar(this.escala, alvo.escala);
-    if (abriu) this.uniformes.uAgito.value = 0;
+    if (abriu && !saltar) this.uniformes.uAgito.value = 0;
   }
 
-  mudarHumor(humor: Humor): void {
+  mudarHumor(humor: Humor, saltar: boolean): void {
     this.humor = humor;
+    this.comportamento.mudarHumor(humor);
+    if (saltar) this.comportamento.saltar();
   }
 
   /** `parado` desenha o mesmo instante, para quem pediu menos movimento. */
@@ -83,7 +93,6 @@ export class Oceano {
     const passo = parado ? 0 : Math.min(PASSO_MAXIMO, Math.max(0, agora - this.ultimo));
     this.ultimo = agora;
     this.avancar(passo);
-    if (parado) this.uniformes.uAgito.value = AGITO_CALMO;
 
     const faixa = faixaDaCamera(this.medidas);
     const quadro = quadroDaCena(caixa, faixa, this.medidas.margemTopo);
@@ -96,6 +105,7 @@ export class Oceano {
     const alcance = alcanceVisivel(quadro, escala);
     this.uniformes.uAlcance.value.set(alcance, quadro.altura / 2 / escala);
     this.uniformes.uLinha.value = linhaDaAgua(quadro, faixa);
+    this.tubarao.acompanhar(this.comportamento.corpo);
     this.recortar(quadro);
     this.renderizador.render(this.cena, this.camera);
   }
@@ -110,6 +120,7 @@ export class Oceano {
     this.uniformes.uTempo.value = this.tempo;
     this.uniformes.uAgito.value = Math.min(AGITO_CALMO, this.uniformes.uAgito.value + passo);
     this.uniformes.uCorrente.value += passo * CORRENTE[this.humor];
+    this.comportamento.avancar(passo, this.uniformes.uAlcance.value.x);
   }
 
   private recortar(quadro: Quadro): void {

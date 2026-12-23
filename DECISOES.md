@@ -26,3 +26,13 @@
 - **Um canvas de tamanho fixo, desenhado só no recorte da pílula.** Assim a água acompanha a mola sem recriar buffers.
 - **A faixa da câmera é "ar" preto; a água começa logo abaixo dela.** Em repouso não há esse espaço, então a água aparece dos dois lados e se apaga antes da câmera.
 - **"Reduzir movimento"**: a pílula muda sem mola e o mar vira uma imagem parada, redesenhada só quando algo muda.
+
+## Etapa 4
+
+- **Pele cinza, versão sem cicatrizes.** É a mais reconhecível num espaço tão pequeno.
+- **O modelo não tem esqueleto nem animação.** O nado é uma onda no shader: quase nada na cabeça, forte na cauda. Cada fatia gira junto com a coluna, então a pele não estica.
+- **A boca vinha escancarada.** A conversão fecha parte da mandíbula. O original não muda.
+- **O GLB não usa compressão Draco nem Meshopt.** Elas exigiriam afrouxar a segurança da página (WebAssembly). Com malha quantizada e WebP, 289 MB viraram cerca de 600 KB.
+- **O tubarão some na cor exata da água atrás dele**, não numa névoa de cor única.
+- **Em repouso ele cruza por trás da câmera** e aparece de um lado e do outro.
+- **Sem ações no histórico, a pílula aberta é só mar**, sem espaço preto vazio.

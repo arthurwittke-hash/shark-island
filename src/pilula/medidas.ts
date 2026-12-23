@@ -22,7 +22,10 @@ const LARGURA_REPOUSO_FLUTUANTE = 168;
 const LARGURA_ATIVIDADE = 392;
 const ALTURA_ATIVIDADE = 64;
 const LARGURA_ABERTA = 540;
-const ALTURA_ABERTA = 356;
+/** Altura de água na pílula aberta. Abaixo dela vem a lista de ações. */
+export const ALTURA_CENA_ABERTA = 218;
+const ALTURA_LINHA = 26;
+const RESPIRO_LISTA = 8;
 /** Sem câmera para desviar, sobra só um respiro no topo. */
 const FAIXA_FLUTUANTE = 6;
 
@@ -31,7 +34,8 @@ export function faixaDaCamera(medidas: Medidas): number {
   return medidas.temNotch ? medidas.alturaNotch : FAIXA_FLUTUANTE;
 }
 
-export function caixaPara(tamanho: Tamanho, medidas: Medidas): Caixa {
+/** `linhas` é o tamanho do histórico: sem ações, a pílula aberta é só mar. */
+export function caixaPara(tamanho: Tamanho, medidas: Medidas, linhas = 0): Caixa {
   const faixa = faixaDaCamera(medidas);
   switch (tamanho) {
     case 'pausada':
@@ -45,6 +49,10 @@ export function caixaPara(tamanho: Tamanho, medidas: Medidas): Caixa {
     case 'atividade':
       return { largura: LARGURA_ATIVIDADE, altura: faixa + ALTURA_ATIVIDADE };
     case 'aberta':
-      return { largura: LARGURA_ABERTA, altura: Math.min(faixa + ALTURA_ABERTA, PALCO.altura) };
+      return { largura: LARGURA_ABERTA, altura: faixa + ALTURA_CENA_ABERTA + alturaDaLista(linhas) };
   }
+}
+
+export function alturaDaLista(linhas: number): number {
+  return linhas > 0 ? linhas * ALTURA_LINHA + RESPIRO_LISTA : 0;
 }

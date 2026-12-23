@@ -105,7 +105,7 @@ svg {
   position: absolute;
   left: calc(50% - var(--largura) / 2 + var(--respiro));
   width: calc(var(--largura) - var(--respiro) * 2);
-  top: calc(var(--topo) + var(--altura) - 144px);
+  top: calc(var(--topo) + var(--faixa) + 212px);
   padding: 0;
   list-style: none;
   opacity: 0;

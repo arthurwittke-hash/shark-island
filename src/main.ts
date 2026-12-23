@@ -14,6 +14,7 @@ class App {
   private tamanho: Tamanho = 'repouso';
   private alarme = 0;
   private readonly oceano: Oceano;
+  readonly pronto: Promise<void>;
   private readonly pilula: Pilula;
   private readonly ritmo = new Ritmo((agora) => this.quadro(agora));
   private readonly reduzirMovimento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -25,6 +26,10 @@ class App {
     this.pilula = new Pilula(medidas, () => this.reduzirMovimento.matches);
     const canvas = document.querySelector<HTMLCanvasElement>('#oceano')!;
     this.oceano = new Oceano(canvas, medidas, this.pilula.desenharForma(0));
+    this.pronto = this.oceano.pronto.then(
+      () => this.ritmo.umQuadro(),
+      (erro) => ponte.registrarErro(`o tubarão não carregou: ${erro}`),
+    );
     this.ligarEventos();
     this.atualizar(this.estado, true);
   }
@@ -64,11 +69,11 @@ class App {
     this.estado = novo;
     const tamanho = logica.tamanhoDe(novo);
     const agora = performance.now() / 1000;
-    const caixa = this.pilula.mudarTamanho(tamanho, agora);
+    const caixa = this.pilula.mudarTamanho(tamanho, novo.historico.length, agora);
     const abriu = tamanho !== this.tamanho && tamanho !== 'repouso' && tamanho !== 'pausada';
     this.tamanho = tamanho;
     this.oceano.mudarTamanho(tamanho, caixa, agora, abriu, this.reduzirMovimento.matches);
-    this.oceano.mudarHumor(logica.humorDe(novo));
+    this.oceano.mudarHumor(logica.humorDe(novo), this.reduzirMovimento.matches);
     this.ponte.definirArea({ ...caixa, topo: this.medidas.margemTopo });
     // Ao encolher, o texto antigo some junto com a pílula em vez de trocar de repente.
     if (tamanho === 'atividade' || tamanho === 'aberta') this.pilula.mostrarResumo(logica.resumoDe(novo));
@@ -112,6 +117,7 @@ async function iniciar(): Promise<void> {
   window.addEventListener('unhandledrejection', (evento) => ponte.registrarErro(String(evento.reason)));
   const app = new App(ponte, (await ponte.medidas()) ?? MEDIDAS_RESERVA);
   app.mudarDesenho(await ponte.desenho());
+  await app.pronto;
   if (import.meta.env.DEV && 'previa' in window) window.previa.congelar = (tempo) => app.congelar(tempo);
 }
 

@@ -16,6 +16,7 @@ export class Pilula {
   private readonly largura: Mola;
   private readonly altura: Mola;
   private tamanho: Tamanho = 'repouso';
+  private linhas = 0;
   private iconeAtual = '';
 
   constructor(
@@ -31,16 +32,17 @@ export class Pilula {
 
   mudarMedidas(medidas: Medidas): void {
     this.medidas = medidas;
-    const caixa = caixaPara(this.tamanho, medidas);
+    const caixa = caixaPara(this.tamanho, medidas, this.linhas);
     this.largura.saltar(caixa.largura);
     this.altura.saltar(caixa.altura);
     this.aplicarAlvo(caixa);
   }
 
   /** Começa a mudança de forma e devolve a caixa final. */
-  mudarTamanho(tamanho: Tamanho, agora: number): Caixa {
+  mudarTamanho(tamanho: Tamanho, linhas: number, agora: number): Caixa {
     this.tamanho = tamanho;
-    const caixa = caixaPara(tamanho, this.medidas);
+    this.linhas = linhas;
+    const caixa = caixaPara(tamanho, this.medidas, linhas);
     if (this.semMovimento()) {
       this.largura.saltar(caixa.largura);
       this.altura.saltar(caixa.altura);
