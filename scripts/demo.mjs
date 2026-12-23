@@ -4,9 +4,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 const CONEXAO = join(homedir(), 'Library/Application Support/com.sharkisland.app/conexao.curl');
-const APP = new URL('../src-tauri/target/release/bundle/macos/Shark Island.app', import.meta.url).pathname;
+const APP = fileURLToPath(new URL('../src-tauri/target/release/bundle/macos/Shark Island.app', import.meta.url));
 const TENTATIVAS = 20;
 const ENTRE_TENTATIVAS_MS = 250;
 
