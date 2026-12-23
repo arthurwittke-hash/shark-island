@@ -48,7 +48,7 @@ for (const [nome, cena] of Object.entries(CENAS)) {
   pagina.on('console', (m) => m.type() === 'error' && reclamar(m.text()));
   pagina.on('pageerror', (erro) => reclamar(erro.message));
   await pagina.goto(endereco + (cena.url ?? ''));
-  await pagina.waitForFunction(() => window.previa?.pronta !== false && window.previa);
+  await pagina.waitForFunction(() => window.previa?.congelar);
   await pagina.evaluate(({ eventos = [], aberta }) => {
     for (const evento of eventos) window.previa.receber(evento);
     if (aberta) window.previa.mostrar();

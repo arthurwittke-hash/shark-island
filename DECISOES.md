@@ -20,3 +20,9 @@
 - **Desconectar retira só os nossos hooks**, em vez de restaurar o backup. Assim não se perde o que você mudou depois.
 - **"Preciso de você" tem prioridade** sobre o trabalho de outras sessões.
 - **O aviso de ociosidade do Claude Code é ignorado**: "Terminei" já diz isso, e insistir seria chato.
+
+## Etapa 3
+
+- **Um canvas de tamanho fixo, desenhado só no recorte da pílula.** Assim a água acompanha a mola sem recriar buffers.
+- **A faixa da câmera é "ar" preto; a água começa logo abaixo dela.** Em repouso não há esse espaço, então a água aparece dos dois lados e se apaga antes da câmera.
+- **"Reduzir movimento"**: a pílula muda sem mola e o mar vira uma imagem parada, redesenhada só quando algo muda.

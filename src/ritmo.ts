@@ -24,6 +24,11 @@ export class Ritmo {
     }
   }
 
+  /** Um quadro avulso, para mostrar uma mudança sem ligar o laço. */
+  umQuadro(): void {
+    if (!this.pedido) requestAnimationFrame((agora) => this.quadro(agora / 1000));
+  }
+
   private readonly passo = (agora: number): void => {
     this.pedido = requestAnimationFrame(this.passo);
     if (agora - this.ultimo < intervalo(this.cadencia) - FOLGA_MS) return;

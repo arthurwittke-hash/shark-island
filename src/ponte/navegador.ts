@@ -12,8 +12,7 @@ export interface Previa {
   mostrar(): void;
   mouse(dentro: boolean): void;
   /** Congela o relógio da cena num instante, em segundos. */
-  congelar?(tempo: number | null): void;
-  quadros?: number;
+  congelar?(tempo: number): void;
 }
 
 declare global {

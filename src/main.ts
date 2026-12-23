@@ -1,6 +1,7 @@
 import * as logica from './estado/estado';
+import { Oceano } from './oceano/oceano';
 import { criarPonte, type Desenho, type Ponte } from './ponte/ponte';
-import type { Medidas } from './pilula/medidas';
+import type { Medidas, Tamanho } from './pilula/medidas';
 import { Pilula } from './pilula/pilula';
 import { Ritmo, type Cadencia } from './ritmo';
 
@@ -9,7 +10,10 @@ const ATUALIZAR_TEMPOS_MS = 10_000;
 
 class App {
   private estado = logica.ESTADO_INICIAL;
+  private desenhoAtivo = true;
+  private tamanho: Tamanho = 'repouso';
   private alarme = 0;
+  private readonly oceano: Oceano;
   private readonly pilula: Pilula;
   private readonly ritmo = new Ritmo((agora) => this.quadro(agora));
   private readonly reduzirMovimento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,12 +23,23 @@ class App {
     private medidas: Medidas,
   ) {
     this.pilula = new Pilula(medidas, () => this.reduzirMovimento.matches);
+    const canvas = document.querySelector<HTMLCanvasElement>('#oceano')!;
+    this.oceano = new Oceano(canvas, medidas, this.pilula.desenharForma(0));
     this.ligarEventos();
     this.atualizar(this.estado, true);
   }
 
-  mudarDesenho({ pausado }: Desenho): void {
+  mudarDesenho({ ativo, pausado }: Desenho): void {
+    this.desenhoAtivo = ativo;
     this.atualizar(logica.pausar(this.estado, pausado), true);
+  }
+
+  /** Só para prints: para o relógio da cena num instante exato. */
+  congelar(tempo: number): void {
+    this.desenhoAtivo = false;
+    this.ritmo.mudar('parado');
+    this.oceano.avancarAte(tempo);
+    this.ritmo.umQuadro();
   }
 
   private ligarEventos(): void {
@@ -36,6 +51,7 @@ class App {
     ponte.aoMudarMedidas((medidas) => {
       this.medidas = medidas;
       this.pilula.mudarMedidas(medidas);
+      this.oceano.mudarMedidas(medidas);
       this.atualizar(this.estado, true);
     });
     document.addEventListener('click', () => this.atualizar(logica.alternar(this.estado, Date.now())));
@@ -47,13 +63,19 @@ class App {
     if (novo === this.estado && !forcar) return;
     this.estado = novo;
     const tamanho = logica.tamanhoDe(novo);
-    const caixa = this.pilula.mudarTamanho(tamanho, performance.now() / 1000);
+    const agora = performance.now() / 1000;
+    const caixa = this.pilula.mudarTamanho(tamanho, agora);
+    const abriu = tamanho !== this.tamanho && tamanho !== 'repouso' && tamanho !== 'pausada';
+    this.tamanho = tamanho;
+    this.oceano.mudarTamanho(tamanho, caixa, agora, abriu, this.reduzirMovimento.matches);
+    this.oceano.mudarHumor(logica.humorDe(novo));
     this.ponte.definirArea({ ...caixa, topo: this.medidas.margemTopo });
     // Ao encolher, o texto antigo some junto com a pílula em vez de trocar de repente.
     if (tamanho === 'atividade' || tamanho === 'aberta') this.pilula.mostrarResumo(logica.resumoDe(novo));
     if (tamanho === 'aberta') this.pilula.mostrarHistorico(novo.historico, Date.now());
     this.agendar();
     this.ritmo.mudar(this.cadencia());
+    this.ritmo.umQuadro();
   }
 
   /** Um alarme só, para o próximo instante em que algo muda sozinho. */
@@ -70,14 +92,16 @@ class App {
     );
   }
 
+  /** Só gasta bateria com o que se vê: nada pausado, metade dos quadros em repouso. */
   private cadencia(): Cadencia {
-    const agora = performance.now() / 1000;
-    if (!this.pilula.parada(agora)) return 'atividade';
-    return 'parado';
+    if (!this.pilula.parada(performance.now() / 1000)) return 'atividade';
+    if (!this.desenhoAtivo || this.reduzirMovimento.matches) return 'parado';
+    return this.tamanho === 'repouso' ? 'repouso' : 'atividade';
   }
 
   private quadro(agora: number): void {
-    this.pilula.desenharForma(agora);
+    const caixa = this.pilula.desenharForma(agora);
+    this.oceano.desenhar(agora, caixa, this.reduzirMovimento.matches || !this.desenhoAtivo);
     this.ritmo.mudar(this.cadencia());
   }
 }
@@ -88,6 +112,7 @@ async function iniciar(): Promise<void> {
   window.addEventListener('unhandledrejection', (evento) => ponte.registrarErro(String(evento.reason)));
   const app = new App(ponte, (await ponte.medidas()) ?? MEDIDAS_RESERVA);
   app.mudarDesenho(await ponte.desenho());
+  if (import.meta.env.DEV && 'previa' in window) window.previa.congelar = (tempo) => app.congelar(tempo);
 }
 
 void iniciar();
