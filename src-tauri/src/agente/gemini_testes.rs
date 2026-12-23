@@ -41,7 +41,13 @@ fn google(respostas: Vec<(u16, Value)>) -> (Gemini, Receiver<Recebido>) {
         descricao: "Abre um app",
         parametros: json!({ "type": "object" }),
     }];
-    let mut gemini = Gemini::novo(CHAVE.into(), "Seja breve.", &ferramentas, Freio::default());
+    let mut gemini = Gemini::novo(
+        CHAVE.into(),
+        "Seja breve.",
+        &ferramentas,
+        Freio::default(),
+        Modo::default(),
+    );
     gemini.acesso = Acesso::novo(&endereco, CHAVE.into());
     (gemini, recebe)
 }
@@ -86,7 +92,7 @@ fn pede_a_ferramenta_e_devolve_o_resultado_com_a_conversa_inteira() {
     let primeira = recebidos.recv().unwrap();
     assert_eq!(primeira.chave, CHAVE);
     assert_eq!(primeira.endereco, "/interactions");
-    assert_eq!(primeira.corpo["model"], MODELO);
+    assert_eq!(primeira.corpo["model"], Modo::default().modelo());
     assert_eq!(primeira.corpo["store"], false);
     assert_eq!(primeira.corpo["tools"][0]["name"], "abrir_app");
     let segunda = recebidos.recv().unwrap().corpo;
@@ -142,7 +148,7 @@ fn parar_nao_espera_a_resposta() {
     let mudo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let endereco = format!("http://{}", mudo.local_addr().unwrap());
     let freio = Freio::default();
-    let mut gemini = Gemini::novo(CHAVE.into(), "", &[], freio.clone());
+    let mut gemini = Gemini::novo(CHAVE.into(), "", &[], freio.clone(), Modo::default());
     gemini.acesso = Acesso::novo(&endereco, CHAVE.into());
     thread::spawn(move || {
         thread::sleep(Duration::from_millis(200));
@@ -152,4 +158,19 @@ fn parar_nao_espera_a_resposta() {
     let passo = gemini.avancar(Entrada::Pedido("oi".into()));
     assert_eq!(passo, Err(Falha::Parado));
     assert!(inicio.elapsed() < Duration::from_secs(3));
+}
+
+#[test]
+fn cada_modo_pede_o_seu_modelo_e_esforco() {
+    for (nome, modelo, raciocinio) in [
+        ("leve", "gemini-3.5-flash-lite", "low"),
+        ("padrao", "gemini-helium", "low"),
+        ("arduo", "gemini-helium", "high"),
+    ] {
+        let modo: Modo = serde_json::from_value(json!(nome)).unwrap();
+        let gemini = Gemini::novo(CHAVE.into(), "", &[], Freio::default(), modo);
+        let corpo = gemini.corpo();
+        assert_eq!(corpo["model"], modelo);
+        assert_eq!(corpo["generation_config"]["thinking_level"], raciocinio);
+    }
 }

@@ -8,7 +8,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
 use crate::acompanhamento::{EmCurso, Pilula, Vez};
-use crate::agente::gemini::{self, Gemini};
+use crate::agente::gemini::{self, Gemini, Modo};
 use crate::agente::motor::Falha;
 use crate::agente::{self, Desfecho, INSTRUCOES};
 use crate::cursor;
@@ -117,6 +117,7 @@ pub fn pedir_permissao() {
 pub fn controlar_pc(
     app: AppHandle,
     pedido: String,
+    modo: Modo,
     controle: State<Controle>,
     em_curso: State<EmCurso>,
 ) -> Result<Desfecho, Falha> {
@@ -137,7 +138,13 @@ pub fn controlar_pc(
         freio: &freio,
     };
     let sistema = sistema::Atual::novo(freio.clone());
-    let mut motor = Gemini::novo(chave, INSTRUCOES, &agente::declaracoes(), freio.clone());
+    let mut motor = Gemini::novo(
+        chave,
+        INSTRUCOES,
+        &agente::declaracoes(),
+        freio.clone(),
+        modo,
+    );
     let desfecho = agente::executar(pedido, &mut motor, &sistema, &pilula, &freio);
     cursor::encerrar(&app);
     desfecho

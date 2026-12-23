@@ -28,6 +28,9 @@ export interface Desfecho {
   motivo: string | null;
 }
 
+/** Os mesmos nomes de `Modo`, em gemini.rs. */
+export type Modo = 'leve' | 'padrao' | 'arduo';
+
 /** O que a pílula precisa do mundo de fora: do app nativo ou da prévia no navegador. */
 export interface Ponte {
   medidas(): Promise<Medidas | null>;
@@ -46,7 +49,7 @@ export interface Ponte {
   guardarChave(chave: string): Promise<void>;
   apagarChave(): Promise<void>;
   /** Só responde quando o pedido termina. */
-  controlarPc(pedido: string): Promise<Desfecho>;
+  controlarPc(pedido: string, modo: Modo): Promise<Desfecho>;
   aoAndar(acao: (passo: Aviso) => void): void;
   aoPerguntar(acao: (pergunta: Pergunta) => void): void;
   parar(): void;

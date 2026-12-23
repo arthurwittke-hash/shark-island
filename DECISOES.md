@@ -84,3 +84,8 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 - **Erro sem certeza não vira "não cliquei".** O macOS às vezes devolve erro num clique que valeu. O app avisa que não confirmou e pede ao modelo para não repetir.
 - **O motivo de uma falha vem do app**, não da explicação do modelo.
 - **As ações do Claude Code não cobrem o andamento**, para o botão Parar nunca sumir. Só um "Preciso de você" aparece por cima, com o Parar ainda ali.
+
+## Leve, Padrão e Árduo
+
+- **Árduo usa o mesmo modelo do Padrão, com raciocínio alto.** Os modelos mais fortes do Google são pagos.
+- **O app não muda de opção sozinho** quando o limite acaba. Quem escolhe é a pessoa.

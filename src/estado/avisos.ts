@@ -37,7 +37,7 @@ const FALHAS: Record<Falha, Aviso> = {
   'sem-internet': falhou('Sem internet', 'Confira a conexão e tente de novo'),
   'chave-recusada': falhou('O Google recusou a chave', 'Se é nova, espere um minuto'),
   'conta-nao-verificada': falhou('O Google quer verificar a conta', 'Entre no AI Studio e siga o aviso'),
-  'limite-gratis': falhou('O limite grátis acabou por agora', 'Parei aqui. Tente mais tarde'),
+  'limite-gratis': falhou('O limite grátis acabou por agora', 'Espere ou tente o modo Leve'),
   'servico-ocupado': falhou('O Gemini está ocupado', 'Tente de novo em um minuto'),
   'resposta-estranha': falhou('Não entendi a resposta do Gemini', 'Tente de novo'),
   'passos-demais': falhou('Parei: estava dando voltas', 'Tente um pedido mais simples'),

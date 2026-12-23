@@ -159,6 +159,25 @@ button:focus-visible {
   white-space: normal;
 }
 
+#modos {
+  display: flex;
+  padding: 2px;
+  border: 1px solid rgb(244 248 251 / 20%);
+  border-radius: 13px;
+}
+
+#modos button {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 11px;
+}
+
+#modos button[aria-pressed='true'] {
+  background: var(--branco);
+  color: var(--abismo);
+  font-weight: 600;
+}
+
 #pergunta {
   font-size: 15px;
   overflow-wrap: anywhere;

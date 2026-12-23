@@ -24,7 +24,7 @@ export function ponteNativa(): Ponte {
     verPreparo: () => invoke('ver_preparo'),
     guardarChave: (chave) => invoke('guardar_chave', { chave }),
     apagarChave: () => invoke('apagar_chave'),
-    controlarPc: (pedido) => invoke('controlar_pc', { pedido }),
+    controlarPc: (pedido, modo) => invoke('controlar_pc', { pedido, modo }),
     aoAndar: (acao) => ouvir<Aviso>('andamento', acao),
     aoPerguntar: (acao) => ouvir<Pergunta>('pergunta', acao),
     parar: () => void invoke('parar_pedido'),

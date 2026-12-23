@@ -49,11 +49,18 @@ desenho: não mexe no seu mouse, e os seus cliques passam por ele. Quando o app 
 
 ## Modelo e limites
 
-- Modelo: `gemini-helium`, grátis para texto e com function calling.
+Embaixo do campo do pedido há três opções, e a sua escolha fica guardada:
+
+| Opção | Modelo | Quando usar |
+|---|---|---|
+| Leve | `gemini-3.5-flash-lite` | Pedidos simples, ou quando o limite do padrão acabou |
+| Padrão | `gemini-helium` | O dia a dia |
+| Árduo | `gemini-helium`, pensando mais | Pedidos com várias etapas. É mais lento e gasta mais do limite |
+
 - O Google não publica os números do limite grátis. Os seus estão em
   <https://aistudio.google.com/rate-limit>.
 - Cada passo gasta uma pergunta. "Abra o Editor de Texto e escreva oi" gasta umas quatro.
-- Ao bater o limite, a pílula avisa e para. Ela não troca de modelo nem insiste.
+- Ao bater o limite, a pílula avisa e para. Ela não troca de opção sozinha.
 - A ferramenta pronta "Computer Use" do Gemini é paga e não é usada.
 
 ## O que sai do Mac

@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use serde::Deserialize;
 use serde_json::{json, Value};
 use ureq::http::Response;
 use ureq::{Agent, Body};
@@ -10,8 +11,34 @@ use ureq::{Agent, Body};
 use super::motor::{Chamada, Declaracao, Entrada, Falha, Motor, Passo, Retorno};
 use crate::freio::Freio;
 
-/// O mais capaz dos modelos do plano grátis (conferido em dezembro de 2026).
-const MODELO: &str = "gemini-helium";
+/// Quanto o modelo se esforça, por escolha da pessoa. Todos cabem no plano grátis
+/// (conferido em dezembro de 2026).
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Modo {
+    /// Modelo menor, com um limite grátis só dele.
+    Leve,
+    #[default]
+    Padrao,
+    /// O mesmo modelo do padrão, pensando mais: mais lento e mais caro no limite.
+    Arduo,
+}
+
+impl Modo {
+    fn modelo(self) -> &'static str {
+        match self {
+            Self::Leve => "gemini-3.5-flash-lite",
+            Self::Padrao | Self::Arduo => "gemini-helium",
+        }
+    }
+
+    fn raciocinio(self) -> &'static str {
+        match self {
+            Self::Leve | Self::Padrao => "low",
+            Self::Arduo => "high",
+        }
+    }
+}
 const SERVICO: &str = "https://generativelanguage.googleapis.com/v1beta";
 const CABECALHO_DA_CHAVE: &str = "x-goog-api-key";
 const PRAZO: Duration = Duration::from_secs(60);
@@ -22,6 +49,7 @@ const PRAZO_DA_PERGUNTA: Duration = Duration::from_secs(130);
 pub struct Gemini {
     acesso: Acesso,
     freio: Freio,
+    modo: Modo,
     instrucoes: &'static str,
     ferramentas: Value,
     /// A conversa fica só aqui: com `store: false` o Google não a guarda para continuar depois.
@@ -34,10 +62,12 @@ impl Gemini {
         instrucoes: &'static str,
         ferramentas: &[Declaracao],
         freio: Freio,
+        modo: Modo,
     ) -> Self {
         Self {
             acesso: Acesso::novo(SERVICO, chave),
             freio,
+            modo,
             instrucoes,
             ferramentas: ferramentas.iter().map(declarar).collect(),
             conversa: Vec::new(),
@@ -59,12 +89,12 @@ impl Gemini {
 
     fn corpo(&self) -> Value {
         json!({
-            "model": MODELO,
+            "model": self.modo.modelo(),
             "store": false,
             "system_instruction": self.instrucoes,
             "input": self.conversa,
             "tools": self.ferramentas,
-            "generation_config": { "thinking_level": "low" },
+            "generation_config": { "thinking_level": self.modo.raciocinio() },
         })
     }
 }
@@ -190,7 +220,11 @@ impl Acesso {
     fn conferir(&self) -> Result<(), Falha> {
         let resposta = self
             .agente
-            .get(format!("{}/models/{MODELO}", self.servico))
+            .get(format!(
+                "{}/models/{}",
+                self.servico,
+                Modo::default().modelo()
+            ))
             .header(CABECALHO_DA_CHAVE, &self.chave)
             .call();
         ler_resposta(resposta).map(drop)

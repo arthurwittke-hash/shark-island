@@ -11,6 +11,7 @@ import {
 import * as logica from './estado/estado';
 import type { Pergunta, Tela } from './estado/tipos';
 import { Campo } from './pilula/campo';
+import { escolhaDeModo } from './modo';
 import { elemento } from './pilula/elemento';
 import type { Ponte, Preparo } from './ponte/ponte';
 
@@ -36,6 +37,7 @@ export class Controle {
   private readonly pedido: Campo;
   private readonly respostas = [elemento<HTMLButtonElement>('sim'), elemento<HTMLButtonElement>('nao')];
   private pergunta = 0;
+  private readonly modo = escolhaDeModo();
 
   constructor(
     private readonly ponte: Ponte,
@@ -156,7 +158,7 @@ export class Controle {
   private async enviar(texto: string): Promise<void> {
     this.mudar((estado) => logica.guiar(estado, TRABALHANDO));
     try {
-      const desfecho = await this.ponte.controlarPc(texto);
+      const desfecho = await this.ponte.controlarPc(texto, this.modo());
       const aviso = avisoDoFim(desfecho);
       if (!desfecho.cumprido) return this.voltarA('pedido', aviso);
       this.pedido.limpar(texto);
