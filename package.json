@@ -34,6 +34,7 @@
     "sessao": "node scripts/sessao.mjs",
     "demo": "node scripts/demo.mjs",
     "cursor": "node scripts/cursor.mjs",
+    "pergunta": "node scripts/pergunta.mjs",
     "modelo": "node scripts/preparar-modelo.mjs",
     "icones": "node scripts/icones.mjs",
     "prints": "node scripts/prints.mjs",

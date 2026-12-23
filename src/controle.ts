@@ -13,7 +13,7 @@ import type { Pergunta, Tela } from './estado/tipos';
 import { Campo } from './pilula/campo';
 import { escolhaDeModo } from './modo';
 import { elemento } from './pilula/elemento';
-import type { Ponte, Preparo } from './ponte/ponte';
+import type { Desfecho, Ponte, Preparo } from './ponte/ponte';
 
 type Mudar = (mudanca: (estado: logica.Estado, agora: number) => logica.Estado) => void;
 
@@ -53,6 +53,7 @@ export class Controle {
     this.ligarBotoes();
     ponte.aoAndar((passo) => mudar((estado) => logica.andar(estado, passo)));
     ponte.aoPerguntar((pergunta) => this.perguntar(pergunta));
+    ponte.aoEnsaiar(() => void this.ensaiar());
   }
 
   /** Na primeira vez, o aviso de privacidade aparece antes de qualquer outra coisa. */
@@ -156,15 +157,26 @@ export class Controle {
   }
 
   private async enviar(texto: string): Promise<void> {
+    const deuCerto = await this.acompanhar(() => this.ponte.controlarPc(texto, this.modo()));
+    if (deuCerto) this.pedido.limpar(texto);
+  }
+
+  private async ensaiar(): Promise<void> {
+    await this.acompanhar(() => this.ponte.ensaiar());
+  }
+
+  /** Mostra o andamento de um pedido até o fim e diz se ele foi cumprido. */
+  private async acompanhar(pedir: () => Promise<Desfecho>): Promise<boolean> {
     this.mudar((estado) => logica.guiar(estado, TRABALHANDO));
     try {
-      const desfecho = await this.ponte.controlarPc(texto, this.modo());
+      const desfecho = await pedir();
       const aviso = avisoDoFim(desfecho);
-      if (!desfecho.cumprido) return this.voltarA('pedido', aviso);
-      this.pedido.limpar(texto);
-      this.contar(aviso);
+      if (desfecho.cumprido) this.contar(aviso);
+      else this.voltarA('pedido', aviso);
+      return desfecho.cumprido;
     } catch (motivo) {
       this.falhar(motivo);
+      return false;
     }
   }
 }

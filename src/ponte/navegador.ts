@@ -93,6 +93,8 @@ export function ponteDoNavegador(): Ponte {
     aoAndar: (acao) => (aoAndar = acao),
     aoPerguntar: (acao) => (aoPerguntar = acao),
     parar: () => terminar('parado'),
+    aoEnsaiar: () => {},
+    ensaiar: () => responder({ resposta: 'Você disse Sim.', cumprido: true, motivo: null }),
     responder: (_, sim) => terminar(sim ? null : 'negado'),
     abrirPaginaDaChave: () => {},
     pedirPermissao: () => {},

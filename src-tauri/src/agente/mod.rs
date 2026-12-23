@@ -43,6 +43,16 @@ pub struct Desfecho {
     motivo: Option<String>,
 }
 
+impl Desfecho {
+    pub fn cumprido(resposta: &str) -> Self {
+        Self {
+            resposta: resposta.to_owned(),
+            cumprido: true,
+            motivo: None,
+        }
+    }
+}
+
 pub fn executar(
     pedido: String,
     motor: &mut dyn Motor,

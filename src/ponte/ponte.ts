@@ -53,6 +53,9 @@ export interface Ponte {
   aoAndar(acao: (passo: Aviso) => void): void;
   aoPerguntar(acao: (pergunta: Pergunta) => void): void;
   parar(): void;
+  /** O Sim/Não de mentira, pedido pelo `./npm run pergunta`. */
+  aoEnsaiar(acao: () => void): void;
+  ensaiar(): Promise<Desfecho>;
   responder(numero: number, sim: boolean): void;
   abrirPaginaDaChave(): void;
   pedirPermissao(): void;

@@ -8,9 +8,11 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager};
 use tiny_http::{Method, Request, Response, Server};
 
+use crate::acompanhamento::EmCurso;
 use crate::bandeja;
 use crate::conexao::{self, Token};
 use crate::energia;
+use crate::painel;
 use crate::pedidos::{Entrega, Pedidos};
 use crate::tradutor::{Novidade, Tradutor};
 
@@ -52,7 +54,12 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
                 std::thread::spawn(move || busca.responder(&app.state::<Pedidos>()));
             }
             // Quem pausou não quer ver a pílula abrir sozinha.
-            Recado::Abrir | Recado::Cursor if energia::esta_pausado(&app) => {}
+            Recado::Abrir | Recado::Cursor | Recado::Pergunta if energia::esta_pausado(&app) => {}
+            // O ensaio não atravessa um pedido de verdade.
+            Recado::Pergunta if app.state::<EmCurso>().ocupado() => {}
+            Recado::Pergunta => {
+                let _ = app.emit_to(painel::ROTULO, "ensaio", ());
+            }
             Recado::Cursor => crate::cursor::demonstrar(&app),
             Recado::Abrir => {
                 let alvo = app.clone();
@@ -79,6 +86,7 @@ enum Recado {
     Novidade(Novidade),
     Abrir,
     Cursor,
+    Pergunta,
     Busca(Busca),
 }
 
@@ -122,6 +130,8 @@ fn atender(servidor: &Server, token: &Token, mut entregar: impl FnMut(Recado)) {
                     Some(Recado::Abrir)
                 } else if requisicao.url() == conexao::CAMINHO_CURSOR {
                     Some(Recado::Cursor)
+                } else if requisicao.url() == conexao::CAMINHO_PERGUNTA {
+                    Some(Recado::Pergunta)
                 } else {
                     tradutor.traduzir(&corpo).map(Recado::Novidade)
                 };
@@ -155,6 +165,7 @@ fn receber(requisicao: &mut Request) -> Result<Vec<u8>, u16> {
         conexao::CAMINHO,
         conexao::CAMINHO_ABRIR,
         conexao::CAMINHO_CURSOR,
+        conexao::CAMINHO_PERGUNTA,
     ];
     let conhecido = caminhos.contains(&requisicao.url());
     if requisicao.method() != &Method::Post || !conhecido {
@@ -219,6 +230,9 @@ mod testes {
         assert!(matches!(entregue(), Recado::Abrir));
         assert!(enviar(porta, "/cursor", &certo).starts_with("HTTP/1.1 204"));
         assert!(matches!(entregue(), Recado::Cursor));
+        assert!(enviar(porta, "/pergunta", "").starts_with("HTTP/1.1 401"));
+        assert!(enviar(porta, "/pergunta", &certo).starts_with("HTTP/1.1 204"));
+        assert!(matches!(entregue(), Recado::Pergunta));
         assert!(enviar(porta, "/outro", &certo).starts_with("HTTP/1.1 404"));
         // A busca de pedidos exige o token, e ninguém cria pedidos por aqui.
         assert!(enviar(porta, "/pedidos?recebido=0", "").starts_with("HTTP/1.1 401"));

@@ -40,6 +40,10 @@ impl EmCurso {
         self.curso.lock().unwrap_or_else(|erro| erro.into_inner())
     }
 
+    pub fn ocupado(&self) -> bool {
+        self.abrir().is_some()
+    }
+
     fn parar(&self) {
         if let Some(curso) = self.abrir().as_ref() {
             curso.freio.puxar();

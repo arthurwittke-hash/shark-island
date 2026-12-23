@@ -7,6 +7,7 @@ mod conexao;
 mod controle;
 mod cursor;
 mod energia;
+mod ensaio;
 mod freio;
 mod mouse;
 mod painel;
@@ -49,6 +50,7 @@ fn main() {
             acompanhamento::parar_pedido,
             acompanhamento::responder_pergunta,
             cursor::recolher_cursor,
+            ensaio::ensaiar_pergunta,
             registrar_erro,
         ])
         .setup(|app| {

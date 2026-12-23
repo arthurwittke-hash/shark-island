@@ -16,6 +16,8 @@ pub const CAMINHO: &str = "/evento";
 pub const CAMINHO_ABRIR: &str = "/abrir";
 /// Dispara a demonstração do cursor.
 pub const CAMINHO_CURSOR: &str = "/cursor";
+/// Dispara o ensaio do Sim/Não.
+pub const CAMINHO_PERGUNTA: &str = "/pergunta";
 /// O canal da sessão busca aqui os pedidos escritos na pílula.
 pub const CAMINHO_PEDIDOS: &str = "/pedidos";
 

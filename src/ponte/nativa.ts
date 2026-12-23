@@ -28,6 +28,8 @@ export function ponteNativa(): Ponte {
     aoAndar: (acao) => ouvir<Aviso>('andamento', acao),
     aoPerguntar: (acao) => ouvir<Pergunta>('pergunta', acao),
     parar: () => void invoke('parar_pedido'),
+    aoEnsaiar: (acao) => ouvir('ensaio', acao),
+    ensaiar: () => invoke('ensaiar_pergunta'),
     responder: (numero, sim) => void invoke('responder_pergunta', { numero, sim }),
     abrirPaginaDaChave: () => void invoke('abrir_pagina_da_chave'),
     pedirPermissao: () => void invoke('pedir_permissao'),
