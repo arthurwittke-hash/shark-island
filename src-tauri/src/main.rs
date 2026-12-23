@@ -1,11 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod acompanhamento;
 mod agente;
 mod bandeja;
 mod conexao;
 mod controle;
 mod cursor;
 mod energia;
+mod freio;
 mod mouse;
 mod painel;
 mod pedidos;
@@ -29,6 +31,7 @@ fn main() {
         .manage(energia::Energia::default())
         .manage(pedidos::Pedidos::default())
         .manage(controle::Controle::default())
+        .manage(acompanhamento::EmCurso::default())
         .invoke_handler(tauri::generate_handler![
             painel::obter_medidas,
             mouse::definir_area,
@@ -43,6 +46,8 @@ fn main() {
             controle::abrir_pagina_da_chave,
             controle::pedir_permissao,
             controle::controlar_pc,
+            acompanhamento::parar_pedido,
+            acompanhamento::responder_pergunta,
             cursor::recolher_cursor,
             registrar_erro,
         ])

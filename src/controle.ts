@@ -1,6 +1,15 @@
-import { avisoDaFalha, avisoDoFim, CHAVE_GUARDADA, CONFERINDO, TRABALHANDO, type Falha } from './estado/avisos';
+import {
+  avisoDaFalha,
+  avisoDoFim,
+  CHAVE_GUARDADA,
+  CONFERINDO,
+  PARANDO,
+  TRABALHANDO,
+  type Aviso,
+  type Falha,
+} from './estado/avisos';
 import * as logica from './estado/estado';
-import type { Tela } from './estado/tipos';
+import type { Pergunta, Tela } from './estado/tipos';
 import { Campo } from './pilula/campo';
 import { elemento } from './pilula/elemento';
 import type { Ponte, Preparo } from './ponte/ponte';
@@ -15,10 +24,18 @@ const TELA_DA_FALHA: Partial<Record<Falha, Tela>> = {
   'sem-permissao': 'permissao',
 };
 
+/** A pessoa encerrou: basta contar, sem abrir o campo de novo. */
+const ENCERRADO_PELA_PESSOA: ReadonlySet<unknown> = new Set<Falha>(['parado', 'negado', 'sem-resposta']);
+
+/** A pergunta surge de repente: um clique que já vinha a caminho não pode virar um Sim. */
+const TEMPO_PARA_LER_MS = 600;
+
 /** O botão "Controlar PC" e as telas dele. */
 export class Controle {
   private readonly chave: Campo;
   private readonly pedido: Campo;
+  private readonly respostas = [elemento<HTMLButtonElement>('sim'), elemento<HTMLButtonElement>('nao')];
+  private pergunta = 0;
 
   constructor(
     private readonly ponte: Ponte,
@@ -32,6 +49,8 @@ export class Controle {
     this.pedido = new Campo('tela-pedido', { ...comuns, aoEnviar: (texto) => void this.enviar(texto) });
     window.addEventListener('blur', () => mudar(logica.pararDeEscrever));
     this.ligarBotoes();
+    ponte.aoAndar((passo) => mudar((estado) => logica.andar(estado, passo)));
+    ponte.aoPerguntar((pergunta) => this.perguntar(pergunta));
   }
 
   /** Na primeira vez, o aviso de privacidade aparece antes de qualquer outra coisa. */
@@ -68,6 +87,39 @@ export class Controle {
     aoClicar('pedir-permissao', () => ponte.pedirPermissao());
     aoClicar('ja-permiti', () => this.abrir());
     aoClicar('trocar-chave', () => this.mostrar('chave'));
+    aoClicar('parar', () => this.parar());
+    aoClicar('sim', () => this.responder(true));
+    aoClicar('nao', () => this.responder(false));
+  }
+
+  private perguntar(pergunta: Pergunta): void {
+    this.pergunta = pergunta.numero;
+    this.liberarRespostas(false);
+    setTimeout(() => this.liberarRespostas(true), TEMPO_PARA_LER_MS);
+    this.mudar((estado, agora) => logica.perguntar(estado, pergunta, agora));
+  }
+
+  private liberarRespostas(liberadas: boolean): void {
+    for (const botao of this.respostas) botao.disabled = !liberadas;
+  }
+
+  private responder(sim: boolean): void {
+    this.ponte.responder(this.pergunta, sim);
+    this.mudar(logica.responder);
+  }
+
+  private parar(): void {
+    this.ponte.parar();
+    this.mudar((estado) => logica.andar(estado, PARANDO));
+  }
+
+  private contar(aviso: Aviso): void {
+    this.mudar((estado, agora) => logica.concluir(estado, aviso, agora));
+  }
+
+  /** O pedido não deu certo: volta ao campo, com o texto intacto. */
+  private voltarA(tela: Tela, aviso: Aviso): void {
+    this.mudar((estado, agora) => logica.falharEm(estado, tela, aviso, agora));
   }
 
   private mostrar(tela: Tela): void {
@@ -75,8 +127,9 @@ export class Controle {
   }
 
   private falhar(motivo: unknown): void {
-    const tela = TELA_DA_FALHA[motivo as Falha] ?? 'pedido';
-    this.mudar((estado, agora) => logica.falharEm(estado, tela, avisoDaFalha(motivo), agora));
+    const aviso = avisoDaFalha(motivo);
+    if (ENCERRADO_PELA_PESSOA.has(motivo)) this.contar(aviso);
+    else this.voltarA(TELA_DA_FALHA[motivo as Falha] ?? 'pedido', aviso);
   }
 
   private async guardarChave(chave: string): Promise<void> {
@@ -101,11 +154,13 @@ export class Controle {
   }
 
   private async enviar(texto: string): Promise<void> {
-    this.mudar((estado, agora) => logica.trabalhar(logica.fechar(estado), TRABALHANDO, agora));
+    this.mudar((estado) => logica.guiar(estado, TRABALHANDO));
     try {
       const desfecho = await this.ponte.controlarPc(texto);
-      if (desfecho.cumprido) this.pedido.limpar(texto);
-      this.mudar((estado, agora) => logica.concluir(estado, avisoDoFim(desfecho), agora));
+      const aviso = avisoDoFim(desfecho);
+      if (!desfecho.cumprido) return this.voltarA('pedido', aviso);
+      this.pedido.limpar(texto);
+      this.contar(aviso);
     } catch (motivo) {
       this.falhar(motivo);
     }

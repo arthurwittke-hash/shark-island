@@ -28,6 +28,8 @@ export function composicaoPara(tamanho: Tamanho, caixa: Caixa, faixa: number): C
       return { centroX: 0.5, centroY: caixa.altura * 0.56, escala: 30 };
     case 'atividade':
       return { centroX: 0.745, centroY: faixa + 33, escala: 62 };
+    case 'guiando':
+      return { centroX: 0.61, centroY: faixa + 33, escala: 62 };
     case 'controle':
       return { centroX: 0.79, centroY: faixa + 112, escala: 92 };
     case 'aberta':

@@ -1,12 +1,12 @@
 //! Ler e escrever na janela de um app pela API de Acessibilidade.
 
-use std::thread;
 use std::time::{Duration, Instant};
 
 use objc2_core_foundation::CFRange;
 
-use super::elemento::Nativo;
+use super::elemento::{Acionamento, Nativo};
 use crate::agente::campo_sigiloso;
+use crate::freio::Freio;
 use crate::sistema::{App, Elemento, Papel, Ponto};
 
 const ESPERA_MAXIMA: Duration = Duration::from_secs(6);
@@ -18,26 +18,26 @@ const MAXIMO_LIDO: usize = 150;
 const SO_COMMAND: i64 = 0;
 
 /// Aciona o item de menu com o atalho Command + N, em qualquer idioma.
-pub fn novo_documento(app: &App) -> Result<(), String> {
+pub fn novo_documento(app: &App, freio: &Freio) -> Result<(), String> {
     let nativo = Nativo::do_app(app.processo);
-    let (_, item) = esperar(|| {
+    let (_, item) = esperar(freio, || {
         nativo
             .elemento("AXMenuBar")
             .and_then(|barra| menu_novo(&barra))
     })
     .ok_or_else(|| format!("{} não tem a opção de criar um documento novo.", app.nome))?;
-    if !item.acionar() {
+    if item.acionar() == Acionamento::Recusado {
         return Err(format!("{} não aceitou criar um documento.", app.nome));
     }
-    esperar(|| campo_vazio(&nativo))
+    esperar(freio, || campo_vazio(&nativo))
         .map(drop)
         .ok_or_else(|| format!("{} não mostrou um documento em branco.", app.nome))
 }
 
 /// Onde está o menu que tem o "Novo". O item em si só existe na tela com o menu aberto.
-pub fn onde_criar(app: &App) -> Option<Ponto> {
+pub fn onde_criar(app: &App, freio: &Freio) -> Option<Ponto> {
     let nativo = Nativo::do_app(app.processo);
-    let (menu, _) = esperar(|| {
+    let (menu, _) = esperar(freio, || {
         nativo
             .elemento("AXMenuBar")
             .and_then(|barra| menu_novo(&barra))
@@ -45,9 +45,9 @@ pub fn onde_criar(app: &App) -> Option<Ponto> {
     menu.centro()
 }
 
-pub fn onde_escrever(app: &App) -> Option<Ponto> {
+pub fn onde_escrever(app: &App, freio: &Freio) -> Option<Ponto> {
     let nativo = Nativo::do_app(app.processo);
-    let campo = esperar(|| campo_com_cursor(&nativo))?;
+    let campo = esperar(freio, || campo_com_cursor(&nativo))?;
     (!campo.eh_senha()).then(|| campo.centro())?
 }
 
@@ -74,9 +74,9 @@ fn campo_vazio(app: &Nativo) -> Option<Nativo> {
         .filter(|campo| campo.texto("AXValue").is_none_or(|texto| texto.is_empty()))
 }
 
-pub fn escrever(app: &App, texto: &str) -> Result<(), String> {
+pub fn escrever(app: &App, texto: &str, freio: &Freio) -> Result<(), String> {
     let nativo = Nativo::do_app(app.processo);
-    let campo = esperar(|| campo_com_cursor(&nativo))
+    let campo = esperar(freio, || campo_com_cursor(&nativo))
         .ok_or_else(|| format!("Não há campo de texto com o cursor em {}.", app.nome))?;
     if campo.eh_senha() || campo_sigiloso(&rotulo(&campo)) {
         return Err("Bloqueado: não escrevo em campos de senha ou código.".into());
@@ -86,7 +86,7 @@ pub fn escrever(app: &App, texto: &str) -> Result<(), String> {
     if !campo.mudar_texto("AXSelectedText", texto) {
         return Err(format!("{} não aceitou o texto.", app.nome));
     }
-    esperar(|| {
+    esperar(freio, || {
         campo
             .texto("AXValue")
             .filter(|agora| *agora != antes && agora.contains(texto))
@@ -121,42 +121,58 @@ fn campo_com_cursor(app: &Nativo) -> Option<Nativo> {
     })
 }
 
-pub fn ler(app: &App) -> Result<Vec<Elemento>, String> {
+pub fn ler(app: &App, freio: &Freio) -> Result<Vec<Elemento>, String> {
+    let mut lidos = Vec::new();
+    percorrer(&em_foco(app, freio)?, |elemento| {
+        lidos.extend(traduzir(elemento));
+        lidos.len() < MAXIMO_LIDO
+    });
+    Ok(lidos)
+}
+
+pub fn em_foco(app: &App, freio: &Freio) -> Result<Nativo, String> {
     let nativo = Nativo::do_app(app.processo);
-    let janela = esperar(|| {
+    esperar(freio, || {
         nativo
             .elemento("AXFocusedWindow")
             .or_else(|| nativo.elemento("AXMainWindow"))
     })
-    .ok_or_else(|| format!("{} não tem uma janela aberta.", app.nome))?;
-    let mut lidos = Vec::new();
-    let mut fila = vec![(janela, 0)];
-    let mut visitados = 0;
-    while let Some((elemento, fundura)) = fila.pop() {
+    .ok_or_else(|| format!("{} não tem uma janela aberta.", app.nome))
+}
+
+/// Visita a janela na ordem da tela, pulando campos de senha, até `visitar` devolver `false`.
+pub fn percorrer(janela: &Nativo, mut visitar: impl FnMut(&Nativo) -> bool) {
+    let mut fila: Vec<_> = janela.filhos().into_iter().rev().map(|f| (f, 1)).collect();
+    let mut visitados = 1;
+    let mut continuar = visitar(janela);
+    while let Some((elemento, fundura)) = fila.pop().filter(|_| continuar) {
         visitados += 1;
-        if visitados > MAXIMO_VISITADO || lidos.len() >= MAXIMO_LIDO {
+        if visitados > MAXIMO_VISITADO {
             break;
         }
         if elemento.eh_senha() {
             continue;
         }
-        lidos.extend(traduzir(&elemento));
+        continuar = visitar(&elemento);
         if fundura < FUNDURA_MAXIMA {
             // Ao contrário, porque o último a entrar é o primeiro a sair.
-            fila.extend(
-                elemento
-                    .filhos()
-                    .into_iter()
-                    .rev()
-                    .map(|filho| (filho, fundura + 1)),
-            );
+            let filhos = elemento.filhos().into_iter().rev();
+            fila.extend(filhos.map(|filho| (filho, fundura + 1)));
         }
     }
-    Ok(lidos)
 }
 
 fn traduzir(elemento: &Nativo) -> Option<Elemento> {
-    let papel = match elemento.texto("AXRole")?.as_str() {
+    let lido = Elemento {
+        papel: papel(elemento)?,
+        nome: rotulo(elemento),
+        valor: elemento.texto("AXValue").unwrap_or_default(),
+    };
+    (!lido.nome.is_empty() || !lido.valor.is_empty()).then_some(lido)
+}
+
+pub fn papel(elemento: &Nativo) -> Option<Papel> {
+    Some(match elemento.texto("AXRole")?.as_str() {
         "AXWindow" | "AXHeading" => Papel::Titulo,
         "AXStaticText" => Papel::Texto,
         "AXTextField" | "AXTextArea" | "AXComboBox" => Papel::Campo,
@@ -165,16 +181,10 @@ fn traduzir(elemento: &Nativo) -> Option<Elemento> {
         "AXCheckBox" | "AXRadioButton" => Papel::Opcao,
         "AXPopUpButton" | "AXMenuButton" => Papel::Menu,
         _ => return None,
-    };
-    let lido = Elemento {
-        papel,
-        nome: rotulo(elemento),
-        valor: elemento.texto("AXValue").unwrap_or_default(),
-    };
-    (!lido.nome.is_empty() || !lido.valor.is_empty()).then_some(lido)
+    })
 }
 
-fn rotulo(elemento: &Nativo) -> String {
+pub fn rotulo(elemento: &Nativo) -> String {
     ["AXTitle", "AXDescription", "AXPlaceholderValue"]
         .into_iter()
         .filter_map(|nome| elemento.texto(nome))
@@ -182,16 +192,17 @@ fn rotulo(elemento: &Nativo) -> String {
         .unwrap_or_default()
 }
 
-/// Janelas e campos demoram um instante para aparecer.
-fn esperar<T>(mut tentar: impl FnMut() -> Option<T>) -> Option<T> {
+/// Janelas e campos demoram um instante para aparecer. Parar interrompe a espera.
+fn esperar<T>(freio: &Freio, mut tentar: impl FnMut() -> Option<T>) -> Option<T> {
     let limite = Instant::now() + ESPERA_MAXIMA;
-    loop {
+    while !freio.puxado() {
         if let Some(achado) = tentar() {
             return Some(achado);
         }
         if Instant::now() >= limite {
             return None;
         }
-        thread::sleep(ENTRE_TENTATIVAS);
+        freio.dormir(ENTRE_TENTATIVAS);
     }
+    None
 }

@@ -28,7 +28,7 @@ pub struct Ponto {
     pub y: f64,
 }
 
-/// Onde uma ação vai acontecer.
+/// Onde uma ação vai acontecer. O clique sabe o próprio lugar: veja `Botao`.
 #[derive(Clone, Copy)]
 pub enum Alvo<'a> {
     Abrir(&'a Instalado),
@@ -55,6 +55,17 @@ pub struct Elemento {
     pub valor: String,
 }
 
+/// Algo que dá para clicar, já encontrado na tela.
+pub trait Botao {
+    fn papel(&self) -> Papel;
+    /// O nome lido na tela, não o que o modelo pediu.
+    fn nome(&self) -> &str;
+    fn janela(&self) -> &str;
+    fn onde(&self) -> Option<Ponto>;
+    /// Recusa se o botão mudou de nome depois de encontrado.
+    fn clicar(&self) -> Result<(), String>;
+}
+
 /// O `Err` é uma frase curta que explica ao modelo o que não deu certo.
 pub trait Sistema {
     fn achar_app(&self, nome: &str) -> Result<Instalado, String>;
@@ -64,6 +75,8 @@ pub trait Sistema {
     /// Insere no ponto do cursor, sem apagar nada e sem apertar teclas.
     fn escrever(&self, app: &App, texto: &str) -> Result<(), String>;
     fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String>;
+    /// Só aceita um nome exato que apareça uma única vez na janela.
+    fn achar_botao(&self, app: &App, nome: &str) -> Result<Box<dyn Botao>, String>;
     /// `None` quando não dá para saber: nunca é um palpite.
     fn onde(&self, alvo: Alvo) -> Option<Ponto>;
 }

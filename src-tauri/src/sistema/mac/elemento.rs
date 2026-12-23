@@ -12,6 +12,16 @@ use objc2_core_foundation::{
 /// Um app travado não pode travar a pílula junto.
 const PRAZO_DE_RESPOSTA_S: f32 = 2.0;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Acionamento {
+    Feito,
+    /// Pode ter funcionado: repetir seria clicar duas vezes.
+    SemConfirmacao,
+    /// Com certeza nada aconteceu.
+    Recusado,
+}
+
+#[derive(Clone)]
 pub struct Nativo(CFRetained<AXUIElement>);
 
 impl Nativo {
@@ -123,8 +133,18 @@ impl Nativo {
         erro == AXError::Success
     }
 
-    pub fn acionar(&self) -> bool {
-        unsafe { self.0.perform_action(&CFString::from_static_str("AXPress")) == AXError::Success }
+    /// O mesmo que um clique, sem mexer no mouse.
+    pub fn acionar(&self) -> Acionamento {
+        match unsafe { self.0.perform_action(&CFString::from_static_str("AXPress")) } {
+            AXError::Success => Acionamento::Feito,
+            AXError::ActionUnsupported
+            | AXError::NotImplemented
+            | AXError::InvalidUIElement
+            | AXError::IllegalArgument
+            | AXError::APIDisabled => Acionamento::Recusado,
+            // Os outros erros podem vir mesmo quando o clique valeu.
+            _ => Acionamento::SemConfirmacao,
+        }
     }
 
     pub fn eh_senha(&self) -> bool {

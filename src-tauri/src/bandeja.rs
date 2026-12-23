@@ -5,6 +5,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Wry};
 
+use crate::acompanhamento;
 use crate::energia;
 use crate::painel;
 
@@ -46,6 +47,9 @@ pub fn exibir(app: &AppHandle) {
 }
 
 fn pausar_ou_continuar(app: &AppHandle, item: &MenuItem<Wry>, pausado: bool) {
+    if pausado {
+        acompanhamento::parar(app);
+    }
     energia::pausar(app, pausado);
     let _ = item.set_text(if pausado { "Continuar" } else { "Pausar" });
 }

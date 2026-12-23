@@ -1,19 +1,92 @@
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use super::*;
-use crate::sistema::Instalado;
+use crate::sistema::{Botao, Instalado};
 
-/// Um computador de mentira que anota tudo o que fizeram nele.
-#[derive(Default)]
+/// Um computador de mentira, com a pessoa junto, que anota tudo o que fizeram nele.
 pub struct Falso {
-    pub feito: RefCell<Vec<String>>,
+    pub feito: Rc<RefCell<Vec<String>>>,
     pub em_uso: Option<App>,
     pub janela: Vec<Elemento>,
+    pub botoes: Vec<&'static str>,
+    /// O que a pessoa responde às perguntas.
+    pub resposta: Result<(), Falha>,
+    /// A pessoa aperta Parar quando lê esta frase.
+    pub parar_em: &'static str,
+    pub freio: Freio,
+}
+
+impl Default for Falso {
+    fn default() -> Self {
+        Self {
+            feito: Rc::default(),
+            em_uso: None,
+            janela: Vec::new(),
+            botoes: Vec::new(),
+            resposta: Ok(()),
+            parar_em: "",
+            freio: Freio::default(),
+        }
+    }
 }
 
 impl Falso {
-    pub fn anotar(&self, acao: String) {
+    fn anotar(&self, acao: String) {
         self.feito.borrow_mut().push(acao);
+    }
+
+    pub fn tudo(&self) -> Vec<String> {
+        self.feito.borrow().clone()
+    }
+
+    /// Sem os movimentos do cursor.
+    pub fn acoes(&self) -> Vec<String> {
+        let mut feito = self.tudo();
+        feito.retain(|acao| !acao.starts_with("cursor"));
+        feito
+    }
+}
+
+impl Acompanhante for Falso {
+    fn andar(&self, passo: Andamento) {
+        if passo.frase == self.parar_em {
+            self.freio.puxar();
+        }
+    }
+    fn apontar(&self, onde: Option<Ponto>) {
+        let lugar = onde.map_or("na pílula", |_| "no alvo");
+        self.anotar(format!("cursor {lugar}"));
+    }
+    fn confirmar(&self, pergunta: Pergunta) -> Result<(), Falha> {
+        self.anotar(format!("perguntar {} em {}", pergunta.botao, pergunta.app));
+        self.resposta
+    }
+}
+
+struct BotaoFalso {
+    nome: String,
+    feito: Rc<RefCell<Vec<String>>>,
+}
+
+impl Botao for BotaoFalso {
+    fn papel(&self) -> Papel {
+        Papel::Botao
+    }
+    fn nome(&self) -> &str {
+        &self.nome
+    }
+    fn janela(&self) -> &str {
+        "Janela"
+    }
+    fn onde(&self) -> Option<Ponto> {
+        Some(Ponto { x: 1.0, y: 2.0 })
+    }
+    fn clicar(&self) -> Result<(), String> {
+        self.feito
+            .borrow_mut()
+            .push(format!("clicar {}", self.nome));
+        Ok(())
     }
 }
 
@@ -51,6 +124,12 @@ impl Sistema for Falso {
     fn ler_janela(&self, _: &App) -> Result<Vec<Elemento>, String> {
         Ok(self.janela.clone())
     }
+    fn achar_botao(&self, _: &App, nome: &str) -> Result<Box<dyn Botao>, String> {
+        let achado = self.botoes.iter().find(|botao| **botao == nome);
+        let nome = achado.ok_or("Não há esse botão.")?.to_string();
+        let feito = self.feito.clone();
+        Ok(Box::new(BotaoFalso { nome, feito }))
+    }
     fn onde(&self, alvo: Alvo) -> Option<Ponto> {
         matches!(alvo, Alvo::Escrever(_)).then_some(Ponto { x: 1.0, y: 2.0 })
     }
@@ -67,21 +146,13 @@ pub fn chamada(nome: &str, argumentos: Value) -> Chamada {
 #[test]
 fn trabalha_no_app_que_abriu() {
     let falso = Falso::default();
-    let apontar = |ponto: Option<Ponto>| {
-        let onde = if ponto.is_some() {
-            "no alvo"
-        } else {
-            "na pílula"
-        };
-        falso.anotar(format!("cursor {onde}"));
-    };
-    let mut maos = Maos::novas(&falso, &apontar);
+    let mut maos = Maos::novas(&falso, &falso, &falso.freio);
     for passo in [
         chamada("abrir_app", json!({ "nome": "Notas" })),
         chamada("novo_documento", json!({})),
         chamada("escrever_texto", json!({ "texto": "oi" })),
     ] {
-        assert!(maos.atender(passo).resultado.is_ok());
+        assert!(maos.atender(passo).unwrap().resultado.is_ok());
     }
     let esperado = [
         "cursor na pílula",
@@ -91,28 +162,53 @@ fn trabalha_no_app_que_abriu() {
         "cursor no alvo",
         "escrever oi em Notas",
     ];
-    assert_eq!(*falso.feito.borrow(), esperado);
+    assert_eq!(falso.tudo(), esperado);
 }
 
 #[test]
 fn as_travas_valem_antes_de_qualquer_acao() {
     let falso = Falso {
         em_uso: Some(app("Terminal")),
+        botoes: vec!["Cancelar"],
         ..Falso::default()
     };
-    let apontar = |_: Option<Ponto>| falso.anotar("cursor".into());
-    let mut maos = Maos::novas(&falso, &apontar);
+    let mut maos = Maos::novas(&falso, &falso, &falso.freio);
     for passo in [
         chamada("abrir_app", json!({ "nome": "Nubank" })),
         chamada("escrever_texto", json!({ "texto": "ls" })),
         chamada("ler_janela", json!({})),
         chamada("rodar_comando", json!({ "comando": "ls" })),
         chamada("escrever_texto", json!({ "texto": "" })),
+        chamada("clicar_botao", json!({ "nome": "Cancelar" })),
         chamada("abrir_app", json!({})),
     ] {
-        assert!(maos.atender(passo).resultado.is_err());
+        assert!(maos.atender(passo).unwrap().resultado.is_err());
     }
-    assert!(falso.feito.borrow().is_empty());
+    assert!(falso.tudo().is_empty());
+}
+
+#[test]
+fn pergunta_antes_do_clique_que_pode_ter_consequencia() {
+    let falso = Falso {
+        em_uso: Some(app("Notas")),
+        botoes: vec!["Enviar", "Cancelar"],
+        ..Falso::default()
+    };
+    let mut maos = Maos::novas(&falso, &falso, &falso.freio);
+    for nome in ["Cancelar", "Enviar"] {
+        let retorno = maos.atender(chamada("clicar_botao", json!({ "nome": nome })));
+        assert!(retorno.unwrap().resultado.is_ok());
+    }
+    let ausente = maos.atender(chamada("clicar_botao", json!({ "nome": "Salvar" })));
+    assert!(ausente.unwrap().resultado.is_err());
+    let esperado = [
+        "cursor no alvo",
+        "clicar Cancelar",
+        "cursor no alvo",
+        "perguntar Enviar em Notas",
+        "clicar Enviar",
+    ];
+    assert_eq!(falso.tudo(), esperado);
 }
 
 #[test]
@@ -131,8 +227,9 @@ fn a_leitura_sai_sem_segredos() {
         ],
         ..Falso::default()
     };
-    let lido = Maos::novas(&falso, &|_| {})
+    let lido = Maos::novas(&falso, &falso, &falso.freio)
         .atender(chamada("ler_janela", json!({})))
+        .unwrap()
         .resultado
         .unwrap();
     assert!(lido.contains("campo: Nome = Ana"));

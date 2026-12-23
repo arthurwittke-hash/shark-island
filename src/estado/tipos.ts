@@ -33,5 +33,13 @@ export interface Registro {
 /** O que o tubarão deve sentir. */
 export type Humor = 'calmo' | 'trabalhando' | 'chamando' | 'comemorando';
 
+/** Uma pergunta de Sim ou Não. Os textos vêm da tela do Mac, não do que o modelo escreveu. */
+export interface Pergunta {
+  numero: number;
+  botao: string;
+  app: string;
+  janela: string;
+}
+
 /** O que a pílula aberta mostra: o mar com as últimas ações ou uma tela do "Controlar PC". */
-export type Tela = 'mar' | 'aviso' | 'chave' | 'permissao' | 'pedido';
+export type Tela = 'mar' | 'aviso' | 'chave' | 'permissao' | 'pedido' | 'pergunta';

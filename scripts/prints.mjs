@@ -19,6 +19,8 @@ const HISTORICO = [
 ];
 
 const PEDIDO = 'abra o Editor de Texto e escreva oi';
+const PASSO = { frase: 'Abrindo Editor de Texto', detalhe: 'Passo 1', icone: 'ajudante' };
+const PERGUNTA = { numero: 1, botao: 'Enviar mensagem', app: 'Mail', janela: 'Nova mensagem' };
 
 /** Cada cena: o que acontece antes do print e em que instante o relógio congela. */
 const CENAS = {
@@ -34,6 +36,10 @@ const CENAS = {
   '10-controle-permissao': { controle: { temPermissao: false }, tempo: 6 },
   '11-controle-limite': { controle: {}, pedido: PEDIDO, falha: 'limite-gratis', tempo: 6 },
   '12-controle-pronto': { controle: {}, pedido: PEDIDO, enviar: true, tempo: 2 },
+  '13-guiando': { controle: {}, pedido: PEDIDO, enviar: true, passo: PASSO, tempo: 4 },
+  '14-guiando-aberta': { controle: {}, pedido: PEDIDO, enviar: true, passo: PASSO, reabrir: true, tempo: 4 },
+  '15-pergunta': { controle: {}, pedido: PEDIDO, enviar: true, passo: PASSO, pergunta: PERGUNTA, tempo: 6 },
+  '16-controle-parado': { controle: {}, pedido: PEDIDO, falha: 'parado', tempo: 6 },
   'nado-1-calmo': { aberta: true, tempo: 3 },
   'nado-2-trabalhando': { eventos: HISTORICO, aberta: true, tempo: 9.4 },
   'nado-3-chamando': { eventos: [...HISTORICO, { tipo: 'atencao', frase: 'Preciso de você', icone: 'atencao' }], aberta: true, tempo: 12 },
@@ -80,7 +86,8 @@ async function fotografar(nome, cena) {
   await pagina.close();
 }
 
-async function controlar(pagina, { controle, pedido, falha = null, enviar = Boolean(falha) }) {
+async function controlar(pagina, cena) {
+  const { controle, pedido, falha = null, enviar = Boolean(falha), passo } = cena;
   await pagina.evaluate((preparo) => window.previa.preparar(preparo), controle);
   await pagina.evaluate(() => window.previa.mostrar());
   await pagina.click('#controlar');
@@ -88,5 +95,14 @@ async function controlar(pagina, { controle, pedido, falha = null, enviar = Bool
   await pagina.waitForSelector('#tela-pedido textarea:focus');
   await pagina.keyboard.type(pedido);
   await pagina.evaluate((motivo) => window.previa.falhar(motivo), falha);
+  if (passo) await pagina.evaluate(() => window.previa.demorar());
   if (enviar) await pagina.keyboard.press('Enter');
+  if (passo) await pagina.evaluate(acompanhar, cena);
+}
+
+/** Roda dentro da página. */
+function acompanhar({ passo, pergunta, reabrir }) {
+  window.previa.andar(passo);
+  if (pergunta) window.previa.perguntar(pergunta);
+  if (reabrir) window.previa.mostrar();
 }

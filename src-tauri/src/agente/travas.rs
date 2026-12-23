@@ -1,6 +1,6 @@
 //! Travas garantidas por código. O modelo não tem como desligá-las.
 
-use crate::sistema::App;
+use crate::sistema::{App, Papel};
 use crate::texto::{contem_palavras, normalizar};
 
 /// Bancos, pagamentos, investimentos e criptomoedas, por nome do app.
@@ -152,6 +152,88 @@ const CAMPOS_SIGILOSOS: &[&str] = &[
     "cpf",
 ];
 
+/// Botões que nunca enviam, apagam, compram ou publicam. Só valem com o nome exato.
+/// Todos os outros perguntam: um botão desconhecido é tratado como perigoso.
+const CLIQUES_LIVRES: &[&str] = &[
+    "cancelar",
+    "cancel",
+    "voltar",
+    "back",
+    "anterior",
+    "previous",
+    "buscar",
+    "procurar",
+    "pesquisar",
+    "search",
+    "find",
+    "ajuda",
+    "help",
+    "negrito",
+    "bold",
+    "italico",
+    "italic",
+    "sublinhado",
+    "underline",
+];
+
+/// Marcar uma opção é livre, a não ser que o nome dela tenha uma destas palavras.
+const PALAVRAS_PERIGOSAS: &[&str] = &[
+    "enviar",
+    "envio",
+    "send",
+    "mandar",
+    "responder",
+    "reply",
+    "encaminhar",
+    "forward",
+    "apagar",
+    "excluir",
+    "exclusao",
+    "deletar",
+    "delete",
+    "remover",
+    "remove",
+    "limpar",
+    "clear",
+    "esvaziar",
+    "empty",
+    "descartar",
+    "discard",
+    "lixo",
+    "lixeira",
+    "trash",
+    "substituir",
+    "replace",
+    "comprar",
+    "compra",
+    "buy",
+    "purchase",
+    "pagar",
+    "pagamento",
+    "pay",
+    "payment",
+    "assinar",
+    "assinatura",
+    "subscribe",
+    "publicar",
+    "publico",
+    "publica",
+    "publish",
+    "public",
+    "postar",
+    "post",
+    "compartilhar",
+    "share",
+    "aceitar",
+    "aceito",
+    "accept",
+    "agree",
+    "concordo",
+    "autorizar",
+    "permitir",
+    "allow",
+];
+
 const TAMANHO_DE_CHAVE: usize = 20;
 const DIGITOS_DE_CODIGO: usize = 6;
 const DIGITOS_DE_CARTAO: usize = 13;
@@ -193,6 +275,22 @@ pub fn campo_sigiloso(nome: &str) -> bool {
     CAMPOS_SIGILOSOS
         .iter()
         .any(|palavras| contem_palavras(&nome, palavras))
+}
+
+/// O Sim/Não. Decide pelo nome lido na tela, não pelo que o modelo diz que o botão faz.
+pub fn precisa_perguntar(papel: Papel, nome: &str) -> bool {
+    let normal = normalizar(nome);
+    let so_digitos = !nome.trim().is_empty() && nome.trim().chars().all(|c| c.is_ascii_digit());
+    let perigosa = || {
+        PALAVRAS_PERIGOSAS
+            .iter()
+            .any(|p| contem_palavras(&normal, p))
+    };
+    match papel {
+        Papel::Botao => !so_digitos && !CLIQUES_LIVRES.contains(&normal.as_str()),
+        Papel::Opcao => normal.is_empty() || perigosa(),
+        _ => true,
+    }
 }
 
 /// Troca o que parece chave, código ou cartão antes de o texto sair do computador.
@@ -283,6 +381,33 @@ mod testes {
         );
         let comum = "Reunião em 22/12/2026, sala 204, https://exemplo.com/pagina1";
         assert_eq!(ocultar_segredos(comum), comum);
+    }
+
+    #[test]
+    fn na_duvida_pergunta_antes_de_clicar() {
+        for nome in [
+            "Enviar",
+            "Apagar",
+            "Comprar agora",
+            "Publicar",
+            "OK",
+            "Continuar",
+            "",
+            "→",
+            "Envoyer",
+            "Cancelar assinatura",
+        ] {
+            assert!(precisa_perguntar(Papel::Botao, nome), "{nome}");
+        }
+        assert!(precisa_perguntar(Papel::Link, "Ajuda"));
+        assert!(precisa_perguntar(Papel::Opcao, "Compartilhar com todos"));
+        for (papel, nome) in [
+            (Papel::Botao, "Cancelar"),
+            (Papel::Botao, "7"),
+            (Papel::Opcao, "Modo escuro"),
+        ] {
+            assert!(!precisa_perguntar(papel, nome), "{nome}");
+        }
     }
 
     #[test]

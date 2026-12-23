@@ -76,7 +76,8 @@ class App {
   }
 
   private alternarControle(): void {
-    if (this.tamanho === 'controle') this.atualizar(logica.fechar(this.estado));
+    if (this.estado.guiando) this.atualizar(logica.alternar(this.estado, Date.now()));
+    else if (this.tamanho === 'controle') this.atualizar(logica.fechar(this.estado));
     else void this.controle.abrir();
   }
 
@@ -93,6 +94,7 @@ class App {
     this.oceano.mudarTamanho(tamanho, caixa, agora, abriu, this.reduzirMovimento.matches);
     this.oceano.mudarHumor(logica.humorDe(novo), this.reduzirMovimento.matches);
     this.pilula.mostrarTela(novo.tela);
+    this.pilula.mostrarPedido(novo.guiando !== null, novo.pergunta);
     if (mudouEscrita || mudouTela) this.mudarEscrita(novo, mudouEscrita);
     this.ponte.definirArea({ ...caixa, topo: this.medidas.margemTopo });
     // Ao encolher, o texto antigo some junto com a pílula em vez de trocar de repente.

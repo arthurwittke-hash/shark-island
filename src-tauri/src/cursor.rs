@@ -1,7 +1,6 @@
 //! O cursor do tubarão: um desenho numa janela transparente sobre a tela toda.
 //! O mouse de verdade não se mexe, e os cliques atravessam a janela.
 
-use std::thread;
 use std::time::Duration;
 
 use objc2::MainThreadMarker;
@@ -11,6 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, WebviewUrl};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask};
 
+use crate::freio::Freio;
 use crate::sistema;
 use crate::tela;
 use classe::PainelCursor;
@@ -106,7 +106,7 @@ pub fn demonstrar(app: &AppHandle) {
 }
 
 /// Leva o cursor até o alvo e espera. Sem posição, ele fica perto da pílula.
-pub fn apontar(app: &AppHandle, alvo: Option<sistema::Ponto>) {
+pub fn apontar(app: &AppHandle, alvo: Option<sistema::Ponto>, freio: &Freio) {
     log::debug!(
         "cursor: posição {}",
         if alvo.is_some() {
@@ -116,7 +116,7 @@ pub fn apontar(app: &AppHandle, alvo: Option<sistema::Ponto>) {
         }
     );
     mover(app, alvo, false);
-    thread::sleep(CHEGADA);
+    freio.dormir(CHEGADA);
 }
 
 /// Fim do pedido: volta para a pílula e desaparece.

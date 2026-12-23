@@ -31,9 +31,19 @@ tccutil reset Accessibility com.sharkisland.app
 
 Ele também pode perguntar se o app ainda pode ler a chave.
 
+## Enquanto ele trabalha
+
+- A pílula mostra cada passo e o botão **Parar**. Parar vale na hora, mesmo com o Google ainda
+  respondendo. O que já foi feito não é desfeito.
+- Antes de um clique que pode ter consequência, ela pergunta **Sim ou Não** e mostra o nome do botão,
+  o app e a janela.
+- **Não** encerra o pedido ali mesmo. Dois minutos sem resposta valem como Não.
+- Se algo der errado, o motivo aparece em cima do campo e o seu texto continua lá.
+- Pausar pelo ícone da barra de menus também para o pedido.
+
 ## O cursor do tubarão
 
-Antes de abrir um app, criar um documento ou escrever, o cursor azul vai até o lugar. Ele é só um
+Antes de abrir um app, criar um documento, escrever ou clicar, o cursor azul vai até o lugar. Ele é só um
 desenho: não mexe no seu mouse, e os seus cliques passam por ele. Quando o app não sabe a posição
 (um app fora do Dock, por exemplo), o cursor espera perto da pílula.
 
@@ -57,8 +67,14 @@ desenho: não mexe no seu mouse, e os seus cliques passam por ele. Quando o app 
 
 O modelo não consegue desligar nenhuma delas.
 
-- **Só existem quatro ferramentas**: abrir app, novo documento, escrever e ler a janela. Não há
-  clique, tecla Enter, comando de Terminal nem script. O clique chega junto com o Sim/Não.
+- **Só existem cinco ferramentas**: abrir app, novo documento, escrever, ler a janela e clicar. Não há
+  tecla Enter, comando de Terminal nem script.
+- **Clicar pergunta por padrão.** Só passam direto números, botões como Cancelar, Voltar, Buscar e
+  Negrito, e opções de marcar sem palavras como enviar, apagar, comprar ou publicar. A lista está em
+  `travas.rs`.
+- **A pergunta usa o nome lido na tela**, não o que o modelo diz que o botão faz.
+- **Se o botão mudar de nome depois do Sim**, o clique é recusado. Com dois botões de mesmo nome, também.
+- **Menus não são clicados.**
 - **Apps bloqueados**: bancos, pagamentos, investimentos, senhas, terminais, programação,
   automação, Ajustes e o próprio Shark Island. A lista vai por nome, então um app desconhecido
   pode escapar.

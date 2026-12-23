@@ -1,6 +1,7 @@
 //! O computador visto pelo macOS.
 
 mod apps;
+mod botao;
 pub mod cofre;
 mod dock;
 mod elemento;
@@ -13,12 +14,21 @@ use objc2_application_services::{
 };
 use objc2_core_foundation::{CFBoolean, CFDictionary};
 
-use super::{Alvo, App, Elemento, Instalado, Ponto, Sistema};
+use super::{Alvo, App, Botao, Elemento, Instalado, Ponto, Sistema};
+use crate::freio::Freio;
 
 const PAGINA_DA_PERMISSAO: &str =
     "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility";
 
-pub struct Mac;
+pub struct Mac {
+    freio: Freio,
+}
+
+impl Mac {
+    pub fn novo(freio: Freio) -> Self {
+        Self { freio }
+    }
+}
 
 impl Sistema for Mac {
     fn achar_app(&self, nome: &str) -> Result<Instalado, String> {
@@ -26,7 +36,7 @@ impl Sistema for Mac {
     }
 
     fn abrir_app(&self, app: &Instalado) -> Result<App, String> {
-        apps::abrir(app)
+        apps::abrir(app, &self.freio)
     }
 
     fn app_em_uso(&self) -> Option<App> {
@@ -34,22 +44,26 @@ impl Sistema for Mac {
     }
 
     fn novo_documento(&self, app: &App) -> Result<(), String> {
-        janela::novo_documento(app)
+        janela::novo_documento(app, &self.freio)
     }
 
     fn escrever(&self, app: &App, texto: &str) -> Result<(), String> {
-        janela::escrever(app, texto)
+        janela::escrever(app, texto, &self.freio)
     }
 
     fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String> {
-        janela::ler(app)
+        janela::ler(app, &self.freio)
+    }
+
+    fn achar_botao(&self, app: &App, nome: &str) -> Result<Box<dyn Botao>, String> {
+        botao::achar(app, nome, &self.freio)
     }
 
     fn onde(&self, alvo: Alvo) -> Option<Ponto> {
         match alvo {
             Alvo::Abrir(app) => dock::icone(app),
-            Alvo::NovoDocumento(app) => janela::onde_criar(app),
-            Alvo::Escrever(app) => janela::onde_escrever(app),
+            Alvo::NovoDocumento(app) => janela::onde_criar(app, &self.freio),
+            Alvo::Escrever(app) => janela::onde_escrever(app, &self.freio),
         }
     }
 }

@@ -56,6 +56,11 @@ pub enum Falha {
     RespostaEstranha,
     PassosDemais,
     CofreFechado,
+    /// A pessoa apertou Parar.
+    Parado,
+    /// A pessoa respondeu Não.
+    Negado,
+    SemResposta,
 }
 
 pub trait Motor {

@@ -1,7 +1,6 @@
 //! Motor da Gemini API, pelo endereço `interactions`.
 //! Formato: <https://ai.google.dev/gemini-api/docs/function-calling>
 
-use std::thread;
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -9,6 +8,7 @@ use ureq::http::Response;
 use ureq::{Agent, Body};
 
 use super::motor::{Chamada, Declaracao, Entrada, Falha, Motor, Passo, Retorno};
+use crate::freio::Freio;
 
 /// O mais capaz dos modelos do plano grátis (conferido em dezembro de 2026).
 const MODELO: &str = "gemini-helium";
@@ -16,9 +16,12 @@ const SERVICO: &str = "https://generativelanguage.googleapis.com/v1beta";
 const CABECALHO_DA_CHAVE: &str = "x-goog-api-key";
 const PRAZO: Duration = Duration::from_secs(60);
 const PAUSA_ANTES_DE_REPETIR: Duration = Duration::from_secs(2);
+/// Duas tentativas inteiras, com folga.
+const PRAZO_DA_PERGUNTA: Duration = Duration::from_secs(130);
 
 pub struct Gemini {
     acesso: Acesso,
+    freio: Freio,
     instrucoes: &'static str,
     ferramentas: Value,
     /// A conversa fica só aqui: com `store: false` o Google não a guarda para continuar depois.
@@ -26,12 +29,31 @@ pub struct Gemini {
 }
 
 impl Gemini {
-    pub fn novo(chave: String, instrucoes: &'static str, ferramentas: &[Declaracao]) -> Self {
+    pub fn novo(
+        chave: String,
+        instrucoes: &'static str,
+        ferramentas: &[Declaracao],
+        freio: Freio,
+    ) -> Self {
         Self {
             acesso: Acesso::novo(SERVICO, chave),
+            freio,
             instrucoes,
             ferramentas: ferramentas.iter().map(declarar).collect(),
             conversa: Vec::new(),
+        }
+    }
+
+    /// Parar não espera o Google responder.
+    fn perguntar(&self) -> Result<Value, Falha> {
+        let (acesso, freio, corpo) = (self.acesso.clone(), self.freio.clone(), self.corpo());
+        let resposta = self
+            .freio
+            .aguardar(PRAZO_DA_PERGUNTA, move || acesso.perguntar(&corpo, &freio));
+        match resposta {
+            _ if self.freio.puxado() => Err(Falha::Parado),
+            Some(resposta) => resposta,
+            None => Err(Falha::ServicoOcupado),
         }
     }
 
@@ -56,7 +78,7 @@ impl Motor for Gemini {
             })),
             Entrada::Retornos(retornos) => self.conversa.extend(retornos.iter().map(devolver)),
         }
-        let resposta = self.acesso.perguntar(&self.corpo())?;
+        let resposta = self.perguntar()?;
         let passos = resposta["steps"]
             .as_array()
             .ok_or(Falha::RespostaEstranha)?;
@@ -120,6 +142,7 @@ fn ler_chamada(passo: &Value) -> Option<Chamada> {
 }
 
 /// A conversa por HTTP. A chave só sai daqui no cabeçalho, nunca no endereço nem no log.
+#[derive(Clone)]
 struct Acesso {
     agente: Agent,
     servico: String,
@@ -142,10 +165,13 @@ impl Acesso {
         }
     }
 
-    fn perguntar(&self, corpo: &Value) -> Result<Value, Falha> {
+    fn perguntar(&self, corpo: &Value, freio: &Freio) -> Result<Value, Falha> {
         match self.perguntar_uma_vez(corpo) {
             Err(Falha::ServicoOcupado) => {
-                thread::sleep(PAUSA_ANTES_DE_REPETIR);
+                freio.dormir(PAUSA_ANTES_DE_REPETIR);
+                if freio.puxado() {
+                    return Err(Falha::Parado);
+                }
                 self.perguntar_uma_vez(corpo)
             }
             resposta => resposta,

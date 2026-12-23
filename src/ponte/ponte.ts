@@ -1,4 +1,5 @@
-import type { Novidade } from '../estado/tipos';
+import type { Aviso } from '../estado/avisos';
+import type { Novidade, Pergunta } from '../estado/tipos';
 import type { Medidas } from '../pilula/medidas';
 
 export interface Desenho {
@@ -23,6 +24,8 @@ export interface Preparo {
 export interface Desfecho {
   resposta: string;
   cumprido: boolean;
+  /** Um problema que ficou sem solução, contado pelo app. */
+  motivo: string | null;
 }
 
 /** O que a pílula precisa do mundo de fora: do app nativo ou da prévia no navegador. */
@@ -44,6 +47,10 @@ export interface Ponte {
   apagarChave(): Promise<void>;
   /** Só responde quando o pedido termina. */
   controlarPc(pedido: string): Promise<Desfecho>;
+  aoAndar(acao: (passo: Aviso) => void): void;
+  aoPerguntar(acao: (pergunta: Pergunta) => void): void;
+  parar(): void;
+  responder(numero: number, sim: boolean): void;
   abrirPaginaDaChave(): void;
   pedirPermissao(): void;
   definirArea(area: Area): void;

@@ -142,19 +142,56 @@ describe('controlar o PC', () => {
     }
   });
 
-  it('mostra que está trabalhando e depois o resultado', () => {
-    const trabalhando = e.trabalhar(e.fechar(pedido), TRABALHANDO, 0);
-    expect(e.tamanhoDe(trabalhando)).toBe('atividade');
-    expect(e.humorDe(trabalhando)).toBe('trabalhando');
-    const fim = (cumprido: boolean) => e.concluir(trabalhando, avisoDoFim({ resposta: 'Escrevi oi.', cumprido }), 1);
-    expect(e.resumoDe(fim(true))).toMatchObject({ frase: 'Pronto', projeto: 'Escrevi oi.' });
-    expect(e.humorDe(fim(true))).toBe('comemorando');
-    expect(e.resumoDe(fim(false))).toMatchObject({ frase: 'Não consegui terminar', atencao: false });
-    expect(e.humorDe(fim(false))).toBe('calmo');
+  const guiando = e.guiar(pedido, TRABALHANDO);
+  const passo = { frase: 'Abrindo Notas', detalhe: 'Passo 2', icone: 'ajudante' } as const;
+  const pergunta = { numero: 1, botao: 'Enviar', app: 'Mail', janela: 'Nova mensagem' };
+
+  it('mostra cada passo e depois o resultado', () => {
+    const andando = e.andar(guiando, passo);
+    expect(e.tamanhoDe(andando)).toBe('guiando');
+    expect(e.humorDe(andando)).toBe('trabalhando');
+    expect(e.resumoDe(andando)).toMatchObject({ frase: 'Abrindo Notas', projeto: 'Passo 2' });
+    const fim = e.concluir(andando, avisoDoFim({ resposta: 'Escrevi oi.', cumprido: true, motivo: null }), 1);
+    expect(e.resumoDe(fim)).toMatchObject({ frase: 'Pronto', projeto: 'Escrevi oi.' });
+    expect(e.humorDe(fim)).toBe('comemorando');
+    expect(e.andar(fim, passo)).toBe(fim);
+  });
+
+  it('as ações do Claude Code não escondem o passo nem o botão Parar', () => {
+    const estado = e.receber(guiando, novidade('acao'), 0);
+    expect(e.tamanhoDe(estado)).toBe('guiando');
+    expect(e.resumoDe(estado).frase).toBe(TRABALHANDO.frase);
+  });
+
+  it('a pergunta fica na tela até a resposta, sem pegar o teclado', () => {
+    const estado = e.perguntar(guiando, pergunta, 0);
+    expect(e.resumoDe(estado)).toMatchObject({ projeto: 'Mail · Nova mensagem', atencao: true });
+    expect(estado).toMatchObject({ tela: 'pergunta', escrevendo: false });
+    expect(e.alternar(estado, 1)).toBe(estado);
+    expect(e.passarTempo(estado, 600_000)).toBe(estado);
+    expect(e.tamanhoDe(e.responder(estado))).toBe('guiando');
+  });
+
+  it('o fim do pedido leva a pergunta junto', () => {
+    const estado = e.concluir(e.perguntar(guiando, pergunta, 0), avisoDaFalha('sem-resposta'), 1);
+    expect(estado).toMatchObject({ guiando: null, pergunta: null, tela: 'mar' });
+    expect(e.humorDe(estado)).toBe('calmo');
+    expect(e.perguntar(estado, pergunta, 2)).toBe(estado);
+  });
+
+  it('uma falha não tira o app da pausa', () => {
+    const estado = e.falharEm(e.pausar(guiando, true), 'pedido', avisoDaFalha('sem-internet'), 1);
+    expect(e.tamanhoDe(estado)).toBe('pausada');
+  });
+
+  it('o motivo contado pelo app vale mais do que a resposta do modelo', () => {
+    const desfecho = { resposta: 'Tudo certo!', cumprido: false };
+    expect(avisoDoFim({ ...desfecho, motivo: 'Bloqueado.' }).detalhe).toBe('Bloqueado.');
+    expect(avisoDoFim({ ...desfecho, motivo: null }).detalhe).toBe('Tudo certo!');
   });
 
   it('explica a falha na tela certa, sem pegar o teclado de volta', () => {
-    const estado = e.falharEm(e.trabalhar(e.ESTADO_INICIAL, TRABALHANDO, 0), 'pedido', avisoDaFalha('limite-gratis'), 1);
+    const estado = e.falharEm(guiando, 'pedido', avisoDaFalha('limite-gratis'), 1);
     expect(e.resumoDe(estado)).toMatchObject({ frase: 'O limite grátis acabou por agora', atencao: false });
     expect(estado).toMatchObject({ escrevendo: false, mensagem: null, tela: 'pedido' });
     expect(avisoDaFalha(new Error('x')).frase).toBe('Algo deu errado');

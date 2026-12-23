@@ -1,4 +1,5 @@
 use std::sync::mpsc::{channel, Receiver};
+use std::thread;
 
 use tiny_http::{Response, Server};
 
@@ -40,7 +41,7 @@ fn google(respostas: Vec<(u16, Value)>) -> (Gemini, Receiver<Recebido>) {
         descricao: "Abre um app",
         parametros: json!({ "type": "object" }),
     }];
-    let mut gemini = Gemini::novo(CHAVE.into(), "Seja breve.", &ferramentas);
+    let mut gemini = Gemini::novo(CHAVE.into(), "Seja breve.", &ferramentas, Freio::default());
     gemini.acesso = Acesso::novo(&endereco, CHAVE.into());
     (gemini, recebe)
 }
@@ -133,4 +134,22 @@ fn resposta_vazia_ou_sem_internet_vira_falha() {
     assert_eq!(gemini.avancar(pedido()), Err(Falha::RespostaEstranha));
     gemini.acesso = Acesso::novo("http://127.0.0.1:1", CHAVE.into());
     assert_eq!(gemini.avancar(pedido()), Err(Falha::SemInternet));
+}
+
+#[test]
+fn parar_nao_espera_a_resposta() {
+    // Aceita a conexão e nunca responde.
+    let mudo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let endereco = format!("http://{}", mudo.local_addr().unwrap());
+    let freio = Freio::default();
+    let mut gemini = Gemini::novo(CHAVE.into(), "", &[], freio.clone());
+    gemini.acesso = Acesso::novo(&endereco, CHAVE.into());
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(200));
+        freio.puxar();
+    });
+    let inicio = std::time::Instant::now();
+    let passo = gemini.avancar(Entrada::Pedido("oi".into()));
+    assert_eq!(passo, Err(Falha::Parado));
+    assert!(inicio.elapsed() < Duration::from_secs(3));
 }

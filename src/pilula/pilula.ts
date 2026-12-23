@@ -1,5 +1,5 @@
 import type { Resumo } from '../estado/estado';
-import type { Registro, Tela } from '../estado/tipos';
+import type { Pergunta, Registro, Tela } from '../estado/tipos';
 import { elemento } from './elemento';
 import { contornoFlutuante, contornoNotch } from './forma';
 import { desenharIcone } from './icones';
@@ -14,6 +14,7 @@ export class Pilula {
   private readonly frase = elemento('frase');
   private readonly projeto = elemento('projeto');
   private readonly historico = elemento('historico');
+  private readonly pergunta = elemento('pergunta');
   private readonly largura: Mola;
   private readonly altura: Mola;
   private tamanho: Tamanho = 'repouso';
@@ -84,6 +85,11 @@ export class Pilula {
   /** Ao fechar, a tela antiga some junto com a pílula em vez de trocar de repente. */
   mostrarTela(tela: Tela): void {
     if (tela !== 'mar') this.raiz.dataset.tela = tela;
+  }
+
+  mostrarPedido(emAndamento: boolean, pergunta: Pergunta | null): void {
+    this.raiz.toggleAttribute('data-guiando', emAndamento);
+    if (pergunta) this.pergunta.textContent = `Posso clicar em “${pergunta.botao}”?`;
   }
 
   mostrarHistorico(registros: readonly Registro[], agora: number): void {

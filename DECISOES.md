@@ -74,3 +74,13 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 - **Nas ações reais**, ele aponta para o ícone no Dock ao abrir um app, para o menu que tem "Novo" e para o campo onde vai escrever. Sem a posição, espera perto da pílula.
 - **A ação só vem 750 ms depois**, tempo de o cursor chegar. As travas são conferidas antes de ele se mexer.
 - **Ler a janela não move o cursor**: nada muda no Mac.
+
+## Controlar PC, etapa 2
+
+- **Na dúvida, pergunta.** Uma lista só de palavras perigosas deixaria passar um botão sem nome ou em outra língua. Por isso a lista é a dos cliques livres, e ela é curta.
+- **Um Não encerra o pedido.** Se o modelo ficasse sabendo, poderia tentar o mesmo por outro caminho.
+- **Sim e Não têm o mesmo destaque** e só aceitam clique depois de 0,6 segundo, para um clique que já vinha a caminho não virar um Sim.
+- **Clicar usa a Acessibilidade, não o mouse.** O seu mouse não se mexe.
+- **Erro sem certeza não vira "não cliquei".** O macOS às vezes devolve erro num clique que valeu. O app avisa que não confirmou e pede ao modelo para não repetir.
+- **O motivo de uma falha vem do app**, não da explicação do modelo.
+- **As ações do Claude Code não cobrem o andamento**, para o botão Parar nunca sumir. Só um "Preciso de você" aparece por cima, com o Parar ainda ali.

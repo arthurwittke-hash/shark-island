@@ -3,12 +3,11 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::motor::{Chamada, Declaracao, Retorno};
+use super::acompanhante::{Acompanhante, Andamento, Pergunta};
+use super::motor::{Chamada, Declaracao, Falha, Retorno};
 use super::travas;
+use crate::freio::Freio;
 use crate::sistema::{Alvo, App, Elemento, Papel, Ponto, Sistema};
-
-/// Mostra onde a próxima ação vai acontecer, antes de ela acontecer.
-pub type Apontar<'a> = dyn Fn(Option<Ponto>) + 'a;
 
 const LIMITE_DE_TEXTO: usize = 5_000;
 const LIMITE_POR_ELEMENTO: usize = 500;
@@ -21,6 +20,7 @@ enum Ferramenta {
     NovoDocumento {},
     EscreverTexto { texto: String },
     LerJanela {},
+    ClicarBotao { nome: String },
 }
 
 pub fn declaracoes() -> Vec<Declaracao> {
@@ -48,6 +48,13 @@ pub fn declaracoes() -> Vec<Declaracao> {
             descricao: "Lê o que está visível na janela do app atual. Use só se precisar.",
             parametros: objeto(json!({})),
         },
+        Declaracao {
+            nome: "clicar_botao",
+            descricao: "Clica em um botão, link ou opção da janela do app atual. \
+                        Use ler_janela antes, para saber o nome certo. \
+                        O app pergunta à pessoa quando o clique pode ter consequência.",
+            parametros: objeto(json!({ "nome": texto("O nome exato, como em ler_janela") })),
+        },
     ]
 }
 
@@ -60,85 +67,164 @@ fn objeto(propriedades: Value) -> Value {
     json!({ "type": "object", "properties": propriedades, "required": obrigatorias })
 }
 
+/// Por que uma ferramenta não terminou.
+enum Obstaculo {
+    /// O modelo fica sabendo e pode seguir de outro jeito.
+    Contornavel(String),
+    /// O pedido acaba aqui, sem perguntar nada ao modelo.
+    Final(Falha),
+}
+
+impl From<String> for Obstaculo {
+    fn from(motivo: String) -> Self {
+        Self::Contornavel(motivo)
+    }
+}
+
+impl From<Falha> for Obstaculo {
+    fn from(falha: Falha) -> Self {
+        Self::Final(falha)
+    }
+}
+
 /// Executa as chamadas do modelo, sempre passando pelas travas.
 pub struct Maos<'a> {
     sistema: &'a dyn Sistema,
-    apontar: &'a Apontar<'a>,
+    acompanhante: &'a dyn Acompanhante,
+    freio: &'a Freio,
     /// Fixo durante o pedido: se a pessoa trocar de janela, o texto não vai parar em outro app.
     alvo: Option<App>,
 }
 
 impl<'a> Maos<'a> {
-    pub fn novas(sistema: &'a dyn Sistema, apontar: &'a Apontar<'a>) -> Self {
+    pub fn novas(
+        sistema: &'a dyn Sistema,
+        acompanhante: &'a dyn Acompanhante,
+        freio: &'a Freio,
+    ) -> Self {
         Self {
             sistema,
-            apontar,
+            acompanhante,
+            freio,
             alvo: sistema.app_em_uso(),
         }
     }
 
-    pub fn atender(&mut self, chamada: Chamada) -> Retorno {
+    /// O `Err` encerra o pedido: a pessoa parou ou disse Não.
+    pub fn atender(&mut self, chamada: Chamada) -> Result<Retorno, Falha> {
+        self.seguir()?;
         let pedido = json!({ "nome": chamada.nome, "argumentos": chamada.argumentos });
-        let resultado = serde_json::from_value(pedido)
-            .map_err(|_| "Ferramenta ou argumentos desconhecidos.".to_owned())
-            .and_then(|ferramenta| {
-                let resultado = self.usar(ferramenta);
-                // Sem argumentos nem motivo: podem trazer trechos do pedido.
-                let fim = if resultado.is_ok() {
-                    "feito"
-                } else {
-                    "não deu"
-                };
-                log::info!("{}: {fim}", chamada.nome);
-                resultado
-            });
-        Retorno {
+        let resultado = match serde_json::from_value(pedido) {
+            Ok(ferramenta) => self.usar_e_anotar(&chamada.nome, ferramenta)?,
+            Err(_) => Err("Ferramenta ou argumentos desconhecidos.".to_owned()),
+        };
+        Ok(Retorno {
             id: chamada.id,
             nome: chamada.nome,
             resultado,
+        })
+    }
+
+    fn usar_e_anotar(
+        &mut self,
+        nome: &str,
+        ferramenta: Ferramenta,
+    ) -> Result<Result<String, String>, Falha> {
+        let resultado = self.usar(ferramenta);
+        // Sem argumentos nem motivo: podem trazer trechos do pedido.
+        let fim = if resultado.is_ok() {
+            "feito"
+        } else {
+            "não deu"
+        };
+        log::info!("{nome}: {fim}");
+        // Parar interrompe as esperas, e a ferramenta falha por isso.
+        self.seguir()?;
+        match resultado {
+            Ok(texto) => Ok(Ok(texto)),
+            Err(Obstaculo::Contornavel(motivo)) => Ok(Err(motivo)),
+            Err(Obstaculo::Final(falha)) => Err(falha),
         }
     }
 
-    fn usar(&mut self, ferramenta: Ferramenta) -> Result<String, String> {
+    fn usar(&mut self, ferramenta: Ferramenta) -> Result<String, Obstaculo> {
         match ferramenta {
             Ferramenta::AbrirApp { nome } => self.abrir(&nome),
             Ferramenta::NovoDocumento {} => {
                 let app = self.janela()?;
-                self.mostrar(Alvo::NovoDocumento(app));
+                self.contar("Criando um documento", &app.nome, "editar");
+                self.mostrar(self.sistema.onde(Alvo::NovoDocumento(app)))?;
                 self.sistema.novo_documento(app)?;
                 Ok("Documento em branco pronto.".into())
             }
-            Ferramenta::EscreverTexto { texto } => {
-                if texto.is_empty() || texto.chars().count() > LIMITE_DE_TEXTO {
-                    return Err(format!(
-                        "O texto precisa ter de 1 a {LIMITE_DE_TEXTO} letras."
-                    ));
-                }
-                let app = self.janela()?;
-                self.mostrar(Alvo::Escrever(app));
-                self.sistema.escrever(app, &texto)?;
-                Ok("Texto escrito e conferido.".into())
-            }
+            Ferramenta::EscreverTexto { texto } => self.escrever(&texto),
             Ferramenta::LerJanela {} => {
-                let elementos = self.sistema.ler_janela(self.janela()?)?;
+                let app = self.janela()?;
+                self.contar("Lendo a janela", &app.nome, "ler");
+                let elementos = self.sistema.ler_janela(app)?;
                 Ok(json!({ "conteudo_da_janela": descrever(&elementos) }).to_string())
             }
+            Ferramenta::ClicarBotao { nome } => self.clicar(&nome),
         }
     }
 
-    fn abrir(&mut self, nome: &str) -> Result<String, String> {
+    fn abrir(&mut self, nome: &str) -> Result<String, Obstaculo> {
         travas::conferir_app(nome, "")?;
         let instalado = self.sistema.achar_app(nome)?;
         travas::conferir_app(&instalado.nome, &instalado.identificador)?;
-        self.mostrar(Alvo::Abrir(&instalado));
+        self.contar(&format!("Abrindo {}", instalado.nome), "", "ajudante");
+        self.mostrar(self.sistema.onde(Alvo::Abrir(&instalado)))?;
         let app = self.sistema.abrir_app(&instalado)?;
         let aviso = format!("{} está aberto.", app.nome);
         self.alvo = Some(app);
         Ok(aviso)
     }
 
-    fn mostrar(&self, alvo: Alvo) {
-        (self.apontar)(self.sistema.onde(alvo));
+    fn escrever(&self, texto: &str) -> Result<String, Obstaculo> {
+        if texto.is_empty() || texto.chars().count() > LIMITE_DE_TEXTO {
+            return Err(format!("O texto precisa ter de 1 a {LIMITE_DE_TEXTO} letras.").into());
+        }
+        let app = self.janela()?;
+        self.contar("Escrevendo o texto", &app.nome, "editar");
+        self.mostrar(self.sistema.onde(Alvo::Escrever(app)))?;
+        self.sistema.escrever(app, texto)?;
+        Ok("Texto escrito e conferido.".into())
+    }
+
+    fn clicar(&self, nome: &str) -> Result<String, Obstaculo> {
+        let app = self.janela()?;
+        let botao = self.sistema.achar_botao(app, nome)?;
+        let nome = botao.nome();
+        self.contar(&format!("Clicando em “{nome}”"), &app.nome, "ajudante");
+        self.mostrar(botao.onde())?;
+        if travas::precisa_perguntar(botao.papel(), nome) {
+            let pergunta = Pergunta::sobre(botao.as_ref(), &app.nome);
+            self.acompanhante.confirmar(pergunta)?;
+            self.seguir()?;
+        }
+        botao.clicar()?;
+        Ok("Clique feito. Use ler_janela se precisar saber o que mudou.".into())
+    }
+
+    fn contar(&self, frase: &str, detalhe: &str, icone: &'static str) {
+        self.acompanhante.andar(Andamento {
+            frase: frase.to_owned(),
+            detalhe: detalhe.to_owned(),
+            icone,
+        });
+    }
+
+    /// O cursor vai na frente. Parar no caminho impede a ação.
+    fn mostrar(&self, onde: Option<Ponto>) -> Result<(), Falha> {
+        self.acompanhante.apontar(onde);
+        self.seguir()
+    }
+
+    fn seguir(&self) -> Result<(), Falha> {
+        if self.freio.puxado() {
+            return Err(Falha::Parado);
+        }
+        Ok(())
     }
 
     fn janela(&self) -> Result<&App, String> {

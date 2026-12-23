@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { Novidade } from '../estado/tipos';
+import type { Aviso } from '../estado/avisos';
+import type { Novidade, Pergunta } from '../estado/tipos';
 import type { Medidas } from '../pilula/medidas';
 import type { Desenho, Ponte } from './ponte';
 
@@ -24,6 +25,10 @@ export function ponteNativa(): Ponte {
     guardarChave: (chave) => invoke('guardar_chave', { chave }),
     apagarChave: () => invoke('apagar_chave'),
     controlarPc: (pedido) => invoke('controlar_pc', { pedido }),
+    aoAndar: (acao) => ouvir<Aviso>('andamento', acao),
+    aoPerguntar: (acao) => ouvir<Pergunta>('pergunta', acao),
+    parar: () => void invoke('parar_pedido'),
+    responder: (numero, sim) => void invoke('responder_pergunta', { numero, sim }),
     abrirPaginaDaChave: () => void invoke('abrir_pagina_da_chave'),
     pedirPermissao: () => void invoke('pedir_permissao'),
     definirArea: (area) => void invoke('definir_area', { area }),

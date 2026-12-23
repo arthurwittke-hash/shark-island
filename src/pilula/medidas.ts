@@ -6,7 +6,7 @@ export interface Medidas {
   margemTopo: number;
 }
 
-export type Tamanho = 'pausada' | 'repouso' | 'atividade' | 'aberta' | 'controle';
+export type Tamanho = 'pausada' | 'repouso' | 'atividade' | 'guiando' | 'aberta' | 'controle';
 
 export interface Caixa {
   largura: number;
@@ -20,6 +20,8 @@ const ASA_REPOUSO = 62;
 const ALTURA_REPOUSO_FLUTUANTE = 34;
 const LARGURA_REPOUSO_FLUTUANTE = 168;
 const LARGURA_ATIVIDADE = 392;
+/** Mais larga para caber o botão Parar ao lado do tubarão. */
+const LARGURA_GUIANDO = 480;
 const ALTURA_ATIVIDADE = 64;
 const LARGURA_ABERTA = 540;
 /** Altura de água na pílula aberta. Abaixo dela vem a lista de ações. */
@@ -48,6 +50,8 @@ export function caixaPara(tamanho: Tamanho, medidas: Medidas, linhas = 0): Caixa
         : { largura: LARGURA_REPOUSO_FLUTUANTE, altura: ALTURA_REPOUSO_FLUTUANTE };
     case 'atividade':
       return { largura: LARGURA_ATIVIDADE, altura: faixa + ALTURA_ATIVIDADE };
+    case 'guiando':
+      return { largura: LARGURA_GUIANDO, altura: faixa + ALTURA_ATIVIDADE };
     case 'controle':
       return { largura: LARGURA_ABERTA, altura: faixa + ALTURA_CENA_ABERTA };
     case 'aberta':

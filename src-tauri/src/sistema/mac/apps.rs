@@ -8,6 +8,7 @@ use block2::RcBlock;
 use objc2_app_kit::{NSRunningApplication, NSWorkspace, NSWorkspaceOpenConfiguration};
 use objc2_foundation::{NSBundle, NSError, NSFileManager, NSString, NSURL};
 
+use crate::freio::Freio;
 use crate::sistema::{App, Instalado};
 use crate::texto::{contem_palavras, normalizar};
 
@@ -127,7 +128,7 @@ fn eh_app(caminho: &Path) -> bool {
         .is_some_and(|extensao| extensao == "app")
 }
 
-pub fn abrir(app: &Instalado) -> Result<App, String> {
+pub fn abrir(app: &Instalado, freio: &Freio) -> Result<App, String> {
     let endereco = NSURL::fileURLWithPath(&NSString::from_str(&app.caminho));
     let (envia, recebe) = channel();
     let ao_abrir = RcBlock::new(
@@ -142,9 +143,8 @@ pub fn abrir(app: &Instalado) -> Result<App, String> {
         &NSWorkspaceOpenConfiguration::configuration(),
         Some(&ao_abrir),
     );
-    let processo = recebe
-        .recv_timeout(PRAZO_PARA_ABRIR)
-        .ok()
+    let processo = freio
+        .receber(&recebe, PRAZO_PARA_ABRIR)
         .flatten()
         .ok_or_else(|| format!("O macOS não conseguiu abrir {}.", app.nome))?;
     Ok(App {

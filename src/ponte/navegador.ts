@@ -1,6 +1,6 @@
 /** Prévia no navegador, só em desenvolvimento: finge o macOS para testes e prints. */
-import type { Falha } from '../estado/avisos';
-import type { Novidade } from '../estado/tipos';
+import type { Aviso, Falha } from '../estado/avisos';
+import type { Novidade, Pergunta } from '../estado/tipos';
 import type { Medidas } from '../pilula/medidas';
 import type { Desenho, Ponte, Preparo } from './ponte';
 
@@ -16,6 +16,10 @@ export interface Previa {
   preparar(preparo: Partial<Preparo>): void;
   /** Com um motivo, os próximos pedidos falham. */
   falhar(motivo: Falha | null): void;
+  /** O próximo pedido fica em andamento até alguém parar ou responder. */
+  demorar(): void;
+  andar(passo: Aviso): void;
+  perguntar(pergunta: Pergunta): void;
   /** Congela o relógio da cena num instante, em segundos. */
   congelar?(tempo: number): void;
 }
@@ -45,6 +49,10 @@ export function ponteDoNavegador(): Ponte {
   let aoMostrar = (): void => {};
   let aoMouse = (_: boolean): void => {};
   let aoEscrever = (): void => {};
+  let aoAndar = (_: Aviso): void => {};
+  let aoPerguntar = (_: Pergunta): void => {};
+  let terminar = (_: Falha | null): void => {};
+  let demorado = false;
   let falha: Falha | null = null;
   let preparo: Preparo = { avisoAceito: true, temChave: true, temPermissao: true };
   const responder = <T>(valor: T): Promise<T> => (falha ? Promise.reject(falha) : Promise.resolve(valor));
@@ -57,6 +65,9 @@ export function ponteDoNavegador(): Ponte {
     escrever: () => aoEscrever(),
     preparar: (parte) => (preparo = { ...preparo, ...parte }),
     falhar: (motivo) => (falha = motivo),
+    demorar: () => (demorado = true),
+    andar: (passo) => aoAndar(passo),
+    perguntar: (pergunta) => aoPerguntar(pergunta),
   };
   montarMesa(medidas);
 
@@ -75,7 +86,14 @@ export function ponteDoNavegador(): Ponte {
     verPreparo: async () => preparo,
     guardarChave: () => responder(undefined).then(() => void (preparo.temChave = true)),
     apagarChave: () => responder(undefined).then(() => void (preparo.temChave = false)),
-    controlarPc: () => responder({ resposta: 'Escrevi oi no Editor de Texto.', cumprido: true }),
+    controlarPc: async () => {
+      if (demorado) falha = await new Promise<Falha | null>((pronto) => (terminar = pronto));
+      return responder({ resposta: 'Escrevi oi no Editor de Texto.', cumprido: true, motivo: null });
+    },
+    aoAndar: (acao) => (aoAndar = acao),
+    aoPerguntar: (acao) => (aoPerguntar = acao),
+    parar: () => terminar('parado'),
+    responder: (_, sim) => terminar(sim ? null : 'negado'),
     abrirPaginaDaChave: () => {},
     pedirPermissao: () => {},
     definirArea: () => {},

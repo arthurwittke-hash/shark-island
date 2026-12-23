@@ -127,6 +127,7 @@ button:focus-visible {
 
 /* Cada tela só existe para o mouse e para o teclado enquanto está à vista. */
 #controlar,
+#parar,
 .tela {
   position: absolute;
   left: calc(50% - var(--largura) / 2 + var(--respiro));
@@ -135,8 +136,40 @@ button:focus-visible {
   transition: opacity var(--rapido) ease-out;
 }
 
-#controlar {
+#controlar,
+#parar {
   top: calc(var(--topo) + var(--faixa) + 172px);
+}
+
+[data-tamanho='guiando'] #parar {
+  left: calc(50% + var(--largura) / 2 - var(--respiro));
+  top: calc(var(--topo) + var(--faixa) + 15px);
+  translate: -100%;
+}
+
+/* O tubarão ocupa o mesmo lugar de sempre, com o botão à direita dele. */
+[data-tamanho='guiando'] #resumo {
+  max-width: calc(var(--largura) * 0.49);
+}
+
+[data-tamanho='controle'] #projeto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+#pergunta {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+#tela-pergunta button {
+  min-width: 72px;
+}
+
+#tela-pergunta button:disabled {
+  opacity: 0.45;
 }
 
 .tela {
@@ -149,7 +182,9 @@ button:focus-visible {
   line-height: 1.4;
 }
 
-[data-tamanho='aberta'] #controlar,
+[data-tamanho='aberta']:not([data-guiando]) #controlar,
+[data-guiando]:is([data-tamanho='aberta'], [data-tamanho='guiando']) #parar,
+[data-tamanho='controle'][data-tela='pergunta'] #tela-pergunta,
 [data-tamanho='controle'][data-tela='aviso'] #tela-aviso,
 [data-tamanho='controle'][data-tela='chave'] #tela-chave,
 [data-tamanho='controle'][data-tela='permissao'] #tela-permissao,
@@ -264,6 +299,7 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   #resumo,
   #controlar,
+  #parar,
   .tela,
   #historico {
     transition-duration: 1ms;
