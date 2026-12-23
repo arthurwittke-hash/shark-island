@@ -1,12 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod bandeja;
+mod conexao;
 mod energia;
 mod mouse;
 mod painel;
+mod servidor;
 mod tela;
+mod tradutor;
 
-use tauri::{ActivationPolicy, RunEvent};
+use log::LevelFilter;
+use tauri::{ActivationPolicy, Manager, RunEvent};
 use tauri_plugin_log::{Target, TargetKind};
 
 fn main() {
@@ -28,6 +32,10 @@ fn main() {
             bandeja::criar(app)?;
             mouse::vigiar(app);
             energia::vigiar(app);
+            // Sem o servidor a pílula ainda abre; só não recebe novidades.
+            if let Err(erro) = servidor::iniciar(app) {
+                log::error!("servidor local não iniciou: {erro}");
+            }
             log::info!("Shark Island pronto");
             Ok(())
         })
@@ -36,15 +44,25 @@ fn main() {
 
     app.run(|app, evento| {
         if let RunEvent::Exit = evento {
+            if let Some(conexao) = app.try_state::<servidor::Conexao>() {
+                conexao.encerrar();
+            }
             log::info!("Shark Island encerrado");
-            app.cleanup_before_exit();
         }
     });
 }
 
+/// Com `SHARK_ISLAND_DEPURAR=1`, o log também conta mudanças de tamanho e do mouse.
 fn registro<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    let depurar = std::env::var_os("SHARK_ISLAND_DEPURAR").is_some();
+    let nosso = if depurar {
+        LevelFilter::Debug
+    } else {
+        LevelFilter::Info
+    };
     tauri_plugin_log::Builder::new()
-        .level(log::LevelFilter::Info)
+        .level(LevelFilter::Info)
+        .level_for(env!("CARGO_CRATE_NAME"), nosso)
         .clear_targets()
         .target(Target::new(TargetKind::Stderr))
         .target(Target::new(TargetKind::LogDir { file_name: None }))

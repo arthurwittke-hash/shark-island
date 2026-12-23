@@ -49,6 +49,7 @@ impl Area {
 /// A interface avisa sempre que a pílula muda de tamanho.
 #[tauri::command]
 pub fn definir_area(app: AppHandle, area: Area) {
+    log::debug!("{area:?}");
     if let Ok(mut situacao) = app.state::<AreaClicavel>().0.lock() {
         situacao.area = area;
     }
@@ -82,6 +83,7 @@ fn conferir(app: &AppHandle) {
     situacao.dentro = dentro;
     drop(situacao);
 
+    log::debug!("mouse dentro: {dentro}");
     painel.set_ignores_mouse_events(!dentro);
     let _ = app.emit("mouse", dentro);
     if dentro {

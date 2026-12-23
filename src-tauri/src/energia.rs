@@ -87,9 +87,11 @@ pub fn vigiar(app: &AppHandle) {
     ligar(&distribuido, ns_string!("com.apple.screenIsLocked"), |m| {
         m.bloqueada = true
     });
-    ligar(&distribuido, ns_string!("com.apple.screenIsUnlocked"), |m| {
-        m.bloqueada = false
-    });
+    ligar(
+        &distribuido,
+        ns_string!("com.apple.screenIsUnlocked"),
+        |m| m.bloqueada = false,
+    );
     ligar(&telas, dormiu, |m| m.apagada = true);
     ligar(&telas, acordou, |m| m.apagada = false);
 }
@@ -111,9 +113,18 @@ mod testes {
     fn desenha_so_com_a_tela_acesa_desbloqueada_e_sem_pausa() {
         assert!(Desenho::from(Motivos::default()).ativo);
         for motivos in [
-            Motivos { pausado: true, ..Default::default() },
-            Motivos { bloqueada: true, ..Default::default() },
-            Motivos { apagada: true, ..Default::default() },
+            Motivos {
+                pausado: true,
+                ..Default::default()
+            },
+            Motivos {
+                bloqueada: true,
+                ..Default::default()
+            },
+            Motivos {
+                apagada: true,
+                ..Default::default()
+            },
         ] {
             assert!(!Desenho::from(motivos).ativo);
         }

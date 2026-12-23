@@ -2,3 +2,21 @@
 
 - **Node e Rust ficam em `.ferramentas/`.** O Mac não tinha nenhum dos dois e o pedido era mexer só nesta pasta. O atalho `./npm` usa essa cópia.
 - **O pedido dispensa aprovações**, então as escolhas foram tomadas direto e anotadas aqui.
+
+## Etapa 1
+
+- **Janela fixa de 640×420, transparente.** Só o recorte da pílula se move. Redimensionar a janela a cada quadro faria a borda tremer.
+- **Cliques passam para baixo** porque a janela ignora o mouse, a menos que o cursor esteja sobre a parte preta.
+- **Com dois monitores, a pílula fica na tela que tem notch.** Sem nenhuma com notch, vai para a principal.
+- **Pausar recolhe a pílula para dentro do notch.** "Mostrar" traz de volta e já abre.
+- **Aberta, ela fecha 2,5 s depois que o mouse sai**, ou 9 s se o mouse nem passar por ela.
+
+## Etapa 2
+
+- **O hook é um comando `curl` assíncrono**, não um hook `http`: só os de comando aceitam `async`.
+- **Porta e token mudam a cada abertura** e ficam em `~/Library/Application Support/com.sharkisland.app/conexao.curl` (só o dono lê). O arquivo some ao sair, e é assim que o hook sabe que o app está fechado.
+- **O token nunca aparece no `settings.json`** nem na lista de processos.
+- **A tradução acontece no Rust.** O evento bruto não chega à interface nem ao log. Só saem frase, nome do arquivo e nome da pasta do projeto.
+- **Desconectar retira só os nossos hooks**, em vez de restaurar o backup. Assim não se perde o que você mudou depois.
+- **"Preciso de você" tem prioridade** sobre o trabalho de outras sessões.
+- **O aviso de ociosidade do Claude Code é ignorado**: "Terminei" já diz isso, e insistir seria chato.

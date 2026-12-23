@@ -6,9 +6,7 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplicationDidChangeScreenParametersNotification;
 use objc2_foundation::{NSNotificationCenter, NSPoint, NSRect, NSSize};
 use tauri::{AppHandle, Emitter, WebviewUrl, Wry};
-use tauri_nspanel::{
-    CollectionBehavior, ManagerExt, Panel, PanelBuilder, PanelLevel, StyleMask,
-};
+use tauri_nspanel::{CollectionBehavior, ManagerExt, Panel, PanelBuilder, PanelLevel, StyleMask};
 
 use crate::energia::observar;
 use crate::tela::{self, Medidas};

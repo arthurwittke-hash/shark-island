@@ -1,0 +1,80 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { conectar, desconectar, estaConectado } from './hooks.mjs';
+
+const MEUS = {
+  model: 'opus',
+  hooks: {
+    PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'meu-hook.sh' }] }],
+    SessionStart: [{ hooks: [{ type: 'command', command: 'outro.sh' }] }],
+  },
+};
+
+describe('hooks', () => {
+  it('acrescenta sem mexer nos existentes', () => {
+    const novo = conectar(MEUS);
+    expect(novo.model).toBe('opus');
+    expect(novo.hooks.PreToolUse[0]).toEqual(MEUS.hooks.PreToolUse[0]);
+    expect(novo.hooks.PreToolUse).toHaveLength(2);
+    expect(novo.hooks.SessionStart).toEqual(MEUS.hooks.SessionStart);
+  });
+
+  it('desconectar devolve exatamente o que havia antes', () => {
+    expect(desconectar(conectar(MEUS))).toEqual(MEUS);
+    expect(desconectar(conectar({}))).toEqual({});
+  });
+
+  it('conectar duas vezes não duplica', () => {
+    expect(conectar(conectar(MEUS))).toEqual(conectar(MEUS));
+  });
+
+  it('todos os hooks são assíncronos e sem token à mostra', () => {
+    for (const grupos of Object.values(conectar({}).hooks)) {
+      for (const hook of grupos.flatMap((grupo) => grupo.hooks)) {
+        expect(hook.async).toBe(true);
+        expect(hook.command).not.toMatch(/X-Shark-Token/);
+      }
+    }
+  });
+
+  it('falha em silêncio com o app fechado', () => {
+    const { command } = conectar({}).hooks.Stop[0].hooks[0];
+    const saida = execFileSync('/bin/sh', ['-c', command], { input: '{}', env: { HOME: '/pasta-que-nao-existe' } });
+    expect(saida.toString()).toBe('');
+  });
+});
+
+describe('scripts', () => {
+  let pasta;
+  const rodar = (nome) =>
+    execFileSync(process.execPath, [new URL(nome, import.meta.url).pathname], {
+      env: { ...process.env, CLAUDE_CONFIG_DIR: pasta },
+      stdio: 'pipe',
+    });
+  const ler = () => JSON.parse(readFileSync(join(pasta, 'settings.json'), 'utf8'));
+
+  beforeEach(() => {
+    pasta = mkdtempSync(join(tmpdir(), 'shark-ajustes-'));
+  });
+  afterEach(() => rmSync(pasta, { recursive: true }));
+
+  it('faz backup, conecta e desfaz', () => {
+    writeFileSync(join(pasta, 'settings.json'), JSON.stringify(MEUS));
+    rodar('conectar.mjs');
+    expect(estaConectado(ler())).toBe(true);
+    const backup = readdirSync(pasta).find((nome) => nome.endsWith('.bak'));
+    expect(JSON.parse(readFileSync(join(pasta, backup), 'utf8'))).toEqual(MEUS);
+    rodar('desconectar.mjs');
+    expect(ler()).toEqual(MEUS);
+  });
+
+  it('não toca num arquivo que não entende', () => {
+    writeFileSync(join(pasta, 'settings.json'), '{ quebrado');
+    expect(() => rodar('conectar.mjs')).toThrow();
+    expect(readFileSync(join(pasta, 'settings.json'), 'utf8')).toBe('{ quebrado');
+    expect(readdirSync(pasta)).toHaveLength(1);
+  });
+});
