@@ -1,28 +1,25 @@
 //! No Safari, o app só enxerga o conteúdo do formulário de teste. Outras páginas,
 //! a barra de endereço e o resto do navegador ficam de fora.
 
-use std::sync::mpsc::channel;
-
-use block2::RcBlock;
-use objc2_app_kit::{NSRunningApplication, NSWorkspace, NSWorkspaceOpenConfiguration};
-use objc2_foundation::{NSArray, NSError, NSString, NSURL};
-
 use super::apps;
 use super::elemento::Nativo;
 use super::janela;
 use crate::freio::Freio;
 use crate::sistema::App;
 
-pub const SAFARI: &str = "com.apple.Safari";
+const SAFARI: &str = "com.apple.Safari";
 
 /// Onde o app procura campos e botões: a janela toda, ou só a página de teste no Safari.
 pub fn raiz(app: &App, formulario: &str, freio: &Freio) -> Result<Nativo, String> {
-    let janela = janela::em_foco(app, freio)?;
     if app.identificador != SAFARI {
-        return Ok(janela);
+        return janela::em_foco(app, freio);
     }
-    janela::esperar(freio, || pagina_de_teste(&janela, formulario))
-        .ok_or_else(|| "Bloqueado: no Safari, só mexo no formulário de teste.".into())
+    // A página pode abrir numa janela nova, por isso a da frente é relida a cada vez.
+    let safari = Nativo::do_app(app.processo);
+    janela::esperar(freio, || {
+        pagina_de_teste(&janela::da_frente(&safari)?, formulario)
+    })
+    .ok_or_else(|| "Bloqueado: no Safari, só mexo no formulário de teste.".into())
 }
 
 fn pagina_de_teste(janela: &Nativo, formulario: &str) -> Option<Nativo> {
@@ -46,40 +43,26 @@ fn mesma(endereco: &str, formulario: &str) -> bool {
     !formulario.is_empty() && endereco == formulario
 }
 
-/// Abre o formulário de teste no Safari.
+/// Mostra o formulário de teste no Safari. Se ele já está na frente, não abre de novo:
+/// o Safari recarregaria a página e apagaria o que já foi preenchido.
 pub fn abrir(formulario: &str, freio: &Freio) -> Result<App, String> {
     if formulario.is_empty() {
         return Err("O formulário de teste não está disponível.".into());
     }
     let safari = apps::achar("Safari")?;
-    let endereco =
-        NSURL::URLWithString(&NSString::from_str(formulario)).ok_or("Endereço inválido.")?;
-    let programa = NSURL::fileURLWithPath(&NSString::from_str(&safari.caminho));
-    let (envia, recebe) = channel();
-    let ao_abrir = RcBlock::new(
-        move |processo: *mut NSRunningApplication, _: *mut NSError| {
-            // Seguro: o macOS entrega um ponteiro válido ou nulo durante o aviso.
-            let processo = unsafe { processo.as_ref() }.map(|p| p.processIdentifier());
-            let _ = envia.send(processo);
-        },
-    );
-    NSWorkspace::sharedWorkspace().openURLs_withApplicationAtURL_configuration_completionHandler(
-        &NSArray::from_slice(&[&*endereco]),
-        &programa,
-        &NSWorkspaceOpenConfiguration::configuration(),
-        Some(&ao_abrir),
-    );
-    let processo = freio
-        .receber(&recebe, apps::PRAZO_PARA_ABRIR)
-        .flatten()
-        .ok_or("O macOS não conseguiu abrir o Safari.")?;
-    let app = App {
-        nome: safari.nome,
-        identificador: safari.identificador,
-        processo,
+    let app = if ja_na_frente(formulario) {
+        apps::abrir(&safari, freio)?
+    } else {
+        apps::abrir_endereco(&safari, formulario, freio)?
     };
     raiz(&app, formulario, freio)?;
     Ok(app)
+}
+
+fn ja_na_frente(formulario: &str) -> bool {
+    apps::processo_aberto(SAFARI)
+        .and_then(|processo| janela::da_frente(&Nativo::do_app(processo)))
+        .is_some_and(|janela| pagina_de_teste(&janela, formulario).is_some())
 }
 
 #[cfg(test)]

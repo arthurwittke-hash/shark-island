@@ -133,12 +133,13 @@ pub fn ler(app: &App, formulario: &str, freio: &Freio) -> Result<Vec<Elemento>, 
 
 pub fn em_foco(app: &App, freio: &Freio) -> Result<Nativo, String> {
     let nativo = Nativo::do_app(app.processo);
-    esperar(freio, || {
-        nativo
-            .elemento("AXFocusedWindow")
-            .or_else(|| nativo.elemento("AXMainWindow"))
-    })
-    .ok_or_else(|| format!("{} não tem uma janela aberta.", app.nome))
+    esperar(freio, || da_frente(&nativo))
+        .ok_or_else(|| format!("{} não tem uma janela aberta.", app.nome))
+}
+
+pub fn da_frente(app: &Nativo) -> Option<Nativo> {
+    app.elemento("AXFocusedWindow")
+        .or_else(|| app.elemento("AXMainWindow"))
 }
 
 /// Visita a janela na ordem da tela, pulando campos de senha, até `visitar` devolver `false`.

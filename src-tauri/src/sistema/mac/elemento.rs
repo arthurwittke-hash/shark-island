@@ -21,7 +21,7 @@ pub enum Acionamento {
     Recusado,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Nativo(CFRetained<AXUIElement>);
 
 impl Nativo {
@@ -130,17 +130,17 @@ impl Nativo {
     }
 
     pub fn mudar_texto(&self, nome: &'static str, texto: &str) -> bool {
-        self.escrever_em(nome, texto) == AXError::Success.0
+        self.mudar(nome, CFString::from_str(texto).as_ref()) == AXError::Success
     }
 
-    /// Devolve o código do macOS (0 é sucesso). Há apps que recusam e mesmo assim mudam.
-    pub fn escrever_em(&self, nome: &'static str, texto: &str) -> i32 {
-        self.mudar(nome, CFString::from_str(texto).as_ref()).0
+    /// Põe o cursor no elemento.
+    pub fn focar(&self) -> bool {
+        self.mudar("AXFocused", CFBoolean::new(true).as_ref()) == AXError::Success
     }
 
-    /// Põe o cursor no elemento. Devolve o código do macOS.
-    pub fn focar(&self) -> i32 {
-        self.mudar("AXFocused", CFBoolean::new(true).as_ref()).0
+    /// Falso quando a página ou a janela dele já foi trocada.
+    pub fn existe(&self) -> bool {
+        self.texto("AXRole").is_some()
     }
 
     fn mudar(&self, nome: &'static str, valor: &CFType) -> AXError {

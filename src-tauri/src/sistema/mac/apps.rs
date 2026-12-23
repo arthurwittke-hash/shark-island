@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
-use block2::RcBlock;
+use block2::{DynBlock, RcBlock};
 use objc2_app_kit::{NSRunningApplication, NSWorkspace, NSWorkspaceOpenConfiguration};
-use objc2_foundation::{NSBundle, NSError, NSFileManager, NSString, NSURL};
+use objc2_foundation::{NSArray, NSBundle, NSError, NSFileManager, NSString, NSURL};
 
 use crate::freio::Freio;
 use crate::sistema::{App, Instalado};
@@ -19,8 +19,10 @@ const PASTAS: &[&str] = &[
     "/System/Cryptexes/App/System/Applications",
     "/System/Library/CoreServices",
 ];
-pub const PRAZO_PARA_ABRIR: Duration = Duration::from_secs(15);
+const PRAZO_PARA_ABRIR: Duration = Duration::from_secs(15);
 const MAXIMO_DE_SUGESTOES: usize = 5;
+
+type AoAbrir = DynBlock<dyn Fn(*mut NSRunningApplication, *mut NSError)>;
 
 struct Candidato {
     caminho: PathBuf,
@@ -129,7 +131,35 @@ fn eh_app(caminho: &Path) -> bool {
 }
 
 pub fn abrir(app: &Instalado, freio: &Freio) -> Result<App, String> {
-    let endereco = NSURL::fileURLWithPath(&NSString::from_str(&app.caminho));
+    esperar_abrir(app, freio, |programa, opcoes, ao_abrir| {
+        NSWorkspace::sharedWorkspace().openApplicationAtURL_configuration_completionHandler(
+            programa,
+            opcoes,
+            Some(ao_abrir),
+        );
+    })
+}
+
+pub fn abrir_endereco(app: &Instalado, endereco: &str, freio: &Freio) -> Result<App, String> {
+    let endereco =
+        NSURL::URLWithString(&NSString::from_str(endereco)).ok_or("Endereço inválido.")?;
+    esperar_abrir(app, freio, |programa, opcoes, ao_abrir| {
+        NSWorkspace::sharedWorkspace()
+            .openURLs_withApplicationAtURL_configuration_completionHandler(
+                &NSArray::from_slice(&[&*endereco]),
+                programa,
+                opcoes,
+                Some(ao_abrir),
+            );
+    })
+}
+
+fn esperar_abrir(
+    app: &Instalado,
+    freio: &Freio,
+    pedir: impl FnOnce(&NSURL, &NSWorkspaceOpenConfiguration, &AoAbrir),
+) -> Result<App, String> {
+    let programa = NSURL::fileURLWithPath(&NSString::from_str(&app.caminho));
     let (envia, recebe) = channel();
     let ao_abrir = RcBlock::new(
         move |processo: *mut NSRunningApplication, _: *mut NSError| {
@@ -138,10 +168,10 @@ pub fn abrir(app: &Instalado, freio: &Freio) -> Result<App, String> {
             let _ = envia.send(processo);
         },
     );
-    NSWorkspace::sharedWorkspace().openApplicationAtURL_configuration_completionHandler(
-        &endereco,
+    pedir(
+        &programa,
         &NSWorkspaceOpenConfiguration::configuration(),
-        Some(&ao_abrir),
+        &ao_abrir,
     );
     let processo = freio
         .receber(&recebe, PRAZO_PARA_ABRIR)
@@ -152,6 +182,14 @@ pub fn abrir(app: &Instalado, freio: &Freio) -> Result<App, String> {
         identificador: app.identificador.clone(),
         processo,
     })
+}
+
+/// O processo do app, se ele já estiver aberto.
+pub fn processo_aberto(identificador: &str) -> Option<i32> {
+    let identificador = NSString::from_str(identificador);
+    NSRunningApplication::runningApplicationsWithBundleIdentifier(&identificador)
+        .firstObject()
+        .map(|app| app.processIdentifier())
 }
 
 pub fn em_uso() -> Option<App> {

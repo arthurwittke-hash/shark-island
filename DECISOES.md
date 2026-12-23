@@ -95,4 +95,6 @@ Substitui os pedidos por sessão do Claude Code. Detalhes em [docs/controlar-pc.
 - O formulário é servido pelo próprio app, só nesta máquina, sem nada de fora. O botão Enviar apenas mostra um aviso na página.
 - No Safari, o app só enxerga o conteúdo dessa página (endereço exato). Outras páginas, a barra de endereço e os demais navegadores continuam bloqueados.
 - Os campos são preenchidos pelo nome, sem apertar teclas, e só quando estão vazios.
+- O Safari só escreve onde o cursor está e responde "certo" mesmo sem escrever. Por isso o app põe o cursor no campo, confere, escreve e lê o campo de volta.
+- Se o formulário já está na frente, o app não o abre de novo: o Safari recarregaria a página. Se ela recarregar mesmo assim, o campo é procurado outra vez.
 - `./npm run formulario` faz o preenchimento sem o Gemini, para testar sem gastar o limite grátis.
