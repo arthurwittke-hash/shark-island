@@ -35,10 +35,19 @@ function Digitar([string] $teclas) {
   Start-Sleep -Seconds 1
 }
 
-function PilulaTemTeclado {
+function DonoDoTeclado {
   $dono = [uint32] 0
   [Teste.Janela]::GetWindowThreadProcessId([Teste.Janela]::GetForegroundWindow(), [ref] $dono) | Out-Null
-  $dono -eq $app.Id
+  $dono
+}
+
+# Anota a falha e segue, para uma rodada só mostrar todas.
+$falhas = [System.Collections.Generic.List[string]]::new()
+function Exigir([bool] $certo, [string] $falha) {
+  if ($certo) { return }
+  $dono = Get-Process -Id (DonoDoTeclado) -ErrorAction SilentlyContinue
+  $falhas.Add("$falha O teclado está com: $($dono.ProcessName).")
+  Fotografar "falha-$($falhas.Count)"
 }
 
 function Fotografar([string] $nome) {
@@ -55,6 +64,7 @@ function Fotografar([string] $nome) {
 $conteudo = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($programa))
 if ($conteudo -match 'VCRUNTIME140') { throw 'O app depende do Visual C++, que falta em muitos PCs.' }
 
+$env:SHARK_ISLAND_DEPURAR = '1' # Conta no log o vaivém do mouse e do teclado.
 $app = Start-Process $programa -PassThru
 try {
   $limite = (Get-Date).AddSeconds(60)
@@ -66,16 +76,16 @@ try {
   Start-Sleep -Seconds 5
   # Na primeira vez, o aviso de privacidade se abre sozinho, sem pegar o teclado.
   Fotografar '1-aviso'
-  if (PilulaTemTeclado) { throw 'A pílula pegou o teclado sem ninguém clicar.' }
+  Exigir ((DonoDoTeclado) -ne $app.Id) 'A pílula pegou o teclado sem ninguém clicar.'
   Clicar -209 164 # Entendi
-  if (-not (PilulaTemTeclado)) { throw 'A pílula não recebeu o teclado para a chave.' }
+  Exigir ((DonoDoTeclado) -eq $app.Id) 'A pílula não recebeu o teclado para a chave.'
   Digitar 'chave-de-mentira-para-teste'
   Fotografar '2-chave'
   Digitar '{ENTER}'
   Start-Sleep -Seconds 6
   Fotografar '3-chave-recusada'
   Digitar '{ESC}'
-  if (PilulaTemTeclado) { throw 'A pílula não devolveu o teclado.' }
+  Exigir ((DonoDoTeclado) -ne $app.Id) 'A pílula não devolveu o teclado.'
 
   node (Join-Path $PSScriptRoot '../scripts/pergunta.mjs')
   Start-Sleep -Seconds 2
@@ -101,11 +111,12 @@ try {
 }
 finally {
   if (-not $app.HasExited) { Stop-Process -Id $app.Id }
-  if (Test-Path $logs) { Get-Content "$logs/*.log" -Tail 60 }
+  if (Test-Path $logs) { Get-Content "$logs/*.log" -Tail 200 }
 }
 
 # Sem o modelo 3D, a falta do tubarão é esperada.
 $erros = Get-Content "$logs/*.log" | Select-String 'ERROR' | Where-Object { $_ -notmatch 'tubarão não carregou' }
 if ($erros) { throw "O app registrou erros:`n$($erros -join "`n")" }
-if (-not (Get-Content "$logs/*.log" | Select-String 'pergunta 1: Err\(Negado\)')) { throw 'O Não não foi entendido.' }
+if (-not (Get-Content "$logs/*.log" | Select-String 'pergunta 1: Err\(Negado\)')) { $falhas.Add('O Não não foi entendido.') }
+if ($falhas) { throw ($falhas -join "`n") }
 Write-Host 'O app abriu, recebeu os avisos e continuou aberto.'
