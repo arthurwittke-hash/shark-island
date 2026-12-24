@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NO_WINDOWS } from './caminhos.mjs';
 import { conectar, desconectar, estaConectado, hookDoWindows } from './hooks.mjs';
 
 const MEUS = {
@@ -52,8 +54,11 @@ describe('hooks', () => {
   });
 
   it('falha em silêncio com o app fechado', () => {
-    const { command } = conectar({}).hooks.Stop[0].hooks[0];
-    const saida = execFileSync('/bin/sh', ['-c', command], { input: '{}', env: { HOME: '/pasta-que-nao-existe' } });
+    const nenhuma = join(tmpdir(), 'pasta que nao existe');
+    const chamada = NO_WINDOWS ? hookDoWindows({ ...process.env, APPDATA: nenhuma }) : undefined;
+    const { command, args } = conectar({}, chamada).hooks.Stop[0].hooks[0];
+    const [programa, opcoes] = args ? [command, args] : ['/bin/sh', ['-c', command]];
+    const saida = execFileSync(programa, opcoes, { input: '{}', env: { ...process.env, HOME: nenhuma } });
     expect(saida.toString()).toBe('');
   });
 });
@@ -61,7 +66,7 @@ describe('hooks', () => {
 describe('scripts', () => {
   let pasta;
   const rodar = (nome) =>
-    execFileSync(process.execPath, [new URL(nome, import.meta.url).pathname], {
+    execFileSync(process.execPath, [fileURLToPath(new URL(nome, import.meta.url))], {
       env: { ...process.env, CLAUDE_CONFIG_DIR: pasta },
       stdio: 'pipe',
     });
