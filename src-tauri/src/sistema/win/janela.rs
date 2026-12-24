@@ -251,7 +251,7 @@ fn traduzir(elemento: &Visto) -> Option<Elemento> {
     // Alguns editores só entregam o texto quando perguntados diretamente.
     let valor = match papel {
         Papel::Campo if elemento.valor.is_empty() => elemento.nativo.texto().unwrap_or_default(),
-        Papel::Campo => elemento.valor.clone(),
+        Papel::Campo => mesmas_linhas(&elemento.valor),
         _ => String::new(),
     };
     let lido = Elemento {

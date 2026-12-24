@@ -79,7 +79,7 @@ fn escreve_no_bloco_de_notas_sem_apagar_nada() {
     assert!(sistema.onde(Alvo::Escrever(app)).is_some());
     let texto = "Olá do tubarão! 🦈\nSegunda linha.";
     assert_eq!(sistema.escrever(app, texto), Ok(()));
-    assert!(escrito(&sistema, app).contains(&texto.to_owned()));
+    assert_eq!(escrito(&sistema, app), [texto]);
 
     // Com texto na página, nada é escrito por cima.
     let recusa = sistema.escrever(app, "outro").unwrap_err();
@@ -103,7 +103,7 @@ fn escreve_no_bloco_de_notas_sem_apagar_nada() {
                 .then_some(())
         })
         .expect("a pergunta sumir");
-        assert!(escrito(&sistema, app).contains(&texto.to_owned()));
+        assert_eq!(escrito(&sistema, app), [texto]);
     }
     assert!(sistema.achar_botao(app, "Botão que não existe").is_err());
 }
