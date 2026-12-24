@@ -4,9 +4,10 @@ Versão de teste para Windows 10 e 11 de 64 bits.
 
 | Parte | Situação |
 |---|---|
-| Abrir a pílula e clicar nela | Testada em um PC, só com o mar |
-| Tubarão, avisos do Claude Code e ícone perto do relógio | Escrita e montada. **Falta testar em um PC** |
-| Controlar PC | Em construção. O botão fica escondido. Veja as etapas no [PLANO.md](../PLANO.md) |
+| Abrir a pílula, clicar nela e sair | Testada em um PC, só com o mar |
+| Tubarão e avisos do Claude Code | Escrita e montada. **Falta testar em um PC** |
+| Controlar PC: abrir apps | Escrita. **Falta testar em um PC** |
+| Controlar PC: ler, escrever e clicar | Em construção. Veja as etapas no [PLANO.md](../PLANO.md) |
 
 ## Montar no Windows
 
@@ -27,7 +28,7 @@ O resultado fica em `src-tauri\target\windows\Shark Island`. O que fazer com ele
 
 ## Montar no GitHub
 
-Cada pull request monta o app em um Windows do GitHub, abre, roda a demonstração e tira fotos
+Cada pull request monta o app em um Windows do GitHub, abre, usa a pílula com mouse e teclado e tira fotos
 ([windows.yml](../.github/workflows/windows.yml)). Para pegar o resultado, com a sua conta do GitHub aberta:
 
 1. Na página do projeto, clique em **Actions** e na execução mais recente de **Windows**.
@@ -53,6 +54,8 @@ Sai uma pasta e um `.zip`, em `src-tauri/target/windows`.
 
 ## O que muda em relação ao Mac
 
+- O Controlar PC, por enquanto, só abre apps. A chave fica no Gerenciador de Credenciais do Windows, e não há
+  permissão para ligar nem atalho de teclado. O resto está em [controlar-pc.md](controlar-pc.md).
 - Não há notch: a pílula flutua no alto da tela principal, no meio.
 - Os avisos do Claude Code chegam pelo `cmd` e pelo `curl` que já vêm no Windows, chamados pelo caminho completo.
 - O app não tem certificado pago, então o Windows avisa que não o conhece.

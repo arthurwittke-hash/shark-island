@@ -1,6 +1,6 @@
 SHARK ISLAND PARA WINDOWS 10 E 11 (64 bits)
 
-Versão de teste. O botão "Controlar PC" ainda não existe no Windows.
+Versão de teste. O botão "Controlar PC", por enquanto, só abre apps.
 
 
 ANTES DE COMEÇAR
@@ -24,6 +24,23 @@ VER FUNCIONANDO
 2. Com o app aberto, dê dois cliques em "Demonstracao".
 
 
+CONTROLAR PC
+Você escreve "abra o Bloco de Notas" e o app abre. Quem entende o pedido
+é o Gemini, do Google, com uma chave grátis da sua conta.
+1. Clique na pílula e em "Controlar PC". Leia o aviso e clique em
+   "Entendi".
+2. Clique em "Criar chave grátis". No site do Google, entre na sua conta
+   e copie a chave. Não ative cobrança.
+3. Cole a chave na pílula e aperte Enter.
+4. Escreva o pedido e aperte Enter.
+
+O botão "Parar" interrompe na hora. Bancos, senhas, terminais e
+Configurações ficam bloqueados. No plano grátis, o Google pode usar o que
+você escreve, e pessoas podem ler: não escreva nada pessoal ou secreto.
+A chave fica no Gerenciador de Credenciais. Para apagar: "Trocar chave" e
+"Apagar chave".
+
+
 LIGAR AO CLAUDE CODE
 1. Dê dois cliques em "Conectar". Ele guarda uma cópia dos seus ajustes.
 2. Abra uma sessão nova do Claude Code.
@@ -41,6 +58,8 @@ O registro de erros fica em:
 
 
 REMOVER
-1. Dê dois cliques em "Desconectar".
-2. Clique no ícone perto do relógio e em "Sair".
-3. Apague esta pasta.
+1. Na pílula, em "Controlar PC", clique em "Trocar chave" e em "Apagar
+   chave".
+2. Dê dois cliques em "Desconectar".
+3. Clique no ícone perto do relógio e em "Sair".
+4. Apague esta pasta.

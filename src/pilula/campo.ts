@@ -27,6 +27,10 @@ export class Campo {
     });
   }
 
+  convidar(convite: string): void {
+    this.texto.placeholder = convite;
+  }
+
   focar(): void {
     this.texto.focus();
   }

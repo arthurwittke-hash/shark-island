@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -59,8 +59,9 @@ describe('hooks', () => {
     const chamada = NO_WINDOWS ? hookDoWindows({ SystemRoot, APPDATA: nenhuma }) : undefined;
     const { command, args } = conectar({}, chamada).hooks.Stop[0].hooks[0];
     const [programa, opcoes] = args ? [command, args] : ['/bin/sh', ['-c', command]];
-    const saida = execFileSync(programa, opcoes, { input: '{}', env: { ...process.env, HOME: nenhuma } });
-    expect(saida.toString()).toBe('');
+    // O hook pode sair antes de ler a entrada. Para o execFileSync isso seria um erro.
+    const fim = spawnSync(programa, opcoes, { input: '{}', env: { ...process.env, HOME: nenhuma } });
+    expect([fim.status, `${fim.stdout}${fim.stderr}`]).toEqual([0, '']);
   });
 });
 

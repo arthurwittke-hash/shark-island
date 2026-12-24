@@ -1,4 +1,5 @@
 import type { Desfecho } from '../ponte/ponte';
+import { TEXTOS } from '../plataforma';
 import type { Icone } from './tipos';
 
 /** Os mesmos casos de `Falha`, em motor.rs. */
@@ -41,7 +42,7 @@ const FALHAS: Record<Falha, Aviso> = {
   'servico-ocupado': falhou('O Gemini está ocupado', 'Tente de novo em um minuto'),
   'resposta-estranha': falhou('Não entendi a resposta do Gemini', 'Tente de novo'),
   'passos-demais': falhou('Parei: estava dando voltas', 'Tente um pedido mais simples'),
-  'cofre-fechado': falhou('As Chaves do Mac não abriram', 'Permita o acesso e tente de novo'),
+  'cofre-fechado': falhou(TEXTOS.cofreFechado, 'Permita o acesso e tente de novo'),
   parado: falhou('Parei', 'O que já fiz continua feito'),
   negado: falhou('Não cliquei', 'O pedido terminou aqui'),
   'sem-resposta': falhou('Não cliquei', 'Ninguém respondeu à pergunta'),
@@ -62,4 +63,4 @@ export function avisoDoFim({ resposta, cumprido, motivo }: Desfecho): Aviso {
 export const TRABALHANDO: Aviso = { frase: 'Cuidando do seu pedido', detalhe: 'Controlar PC', icone: 'pensar' };
 export const PARANDO: Aviso = { frase: 'Parando', detalhe: 'Controlar PC', icone: 'pensar' };
 export const CONFERINDO: Aviso = { frase: 'Conferindo a chave', detalhe: 'Só um instante', icone: 'pensar' };
-export const CHAVE_GUARDADA: Aviso = { frase: 'Chave guardada', detalhe: 'Ela fica nas Chaves do Mac', icone: 'pronto' };
+export const CHAVE_GUARDADA: Aviso = { frase: 'Chave guardada', detalhe: `Ela fica ${TEXTOS.cofre}`, icone: 'pronto' };

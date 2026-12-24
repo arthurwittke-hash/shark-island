@@ -1,33 +1,24 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod acompanhamento;
+mod agente;
 mod bandeja;
 mod conexao;
+mod controle;
+#[cfg_attr(windows, path = "cursor_win.rs")]
+mod cursor;
 mod energia;
+mod ensaio;
+mod freio;
 mod mouse;
 mod nativo;
 mod painel;
 mod servidor;
-mod tradutor;
-
-// O Controlar PC. Por enquanto, só no Mac.
-#[cfg(target_os = "macos")]
-mod acompanhamento;
-#[cfg(target_os = "macos")]
-mod agente;
-#[cfg(target_os = "macos")]
-mod controle;
-#[cfg(target_os = "macos")]
-mod cursor;
-#[cfg(target_os = "macos")]
-mod ensaio;
-#[cfg(target_os = "macos")]
-mod freio;
-#[cfg(target_os = "macos")]
 mod sistema;
-#[cfg(target_os = "macos")]
+#[cfg_attr(windows, path = "teclado_win.rs")]
 mod teclado;
-#[cfg(target_os = "macos")]
 mod texto;
+mod tradutor;
 
 use log::LevelFilter;
 use tauri::{AppHandle, Builder, Manager, RunEvent, Wry};
@@ -42,7 +33,9 @@ fn main() {
     let comum = Builder::default()
         .plugin(registro())
         .manage(mouse::AreaClicavel::default())
-        .manage(energia::Energia::default());
+        .manage(energia::Energia::default())
+        .manage(controle::Controle::default())
+        .manage(acompanhamento::EmCurso::default());
     let app = completar(comum)
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -79,8 +72,6 @@ fn completar(comum: Builder<Wry>) -> Builder<Wry> {
     comum
         .plugin(tauri_nspanel::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .manage(controle::Controle::default())
-        .manage(acompanhamento::EmCurso::default())
         .invoke_handler(tauri::generate_handler![
             painel::obter_medidas,
             mouse::definir_area,
@@ -110,6 +101,19 @@ fn completar(comum: Builder<Wry>) -> Builder<Wry> {
         mouse::definir_area,
         energia::obter_desenho,
         registrar_erro,
+        teclado::usar_teclado,
+        controle::aviso_aceito,
+        controle::aceitar_aviso,
+        controle::ver_preparo,
+        controle::guardar_chave,
+        controle::apagar_chave,
+        controle::abrir_pagina_da_chave,
+        controle::pedir_permissao,
+        controle::controlar_pc,
+        acompanhamento::parar_pedido,
+        acompanhamento::responder_pergunta,
+        ensaio::ensaiar_pergunta,
+        ensaio::ensaiar_formulario,
     ])
 }
 

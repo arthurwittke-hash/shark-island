@@ -1,7 +1,7 @@
 //! A pílula no Windows 10 e 11.
 
 mod avisos;
-mod painel;
+pub mod painel;
 
 use windows::core::w;
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};

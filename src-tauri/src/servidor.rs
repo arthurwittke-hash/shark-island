@@ -19,11 +19,9 @@ const TAMANHO_MAXIMO: u64 = 16 * 1024 * 1024;
 const FORMULARIO: &str = include_str!("formulario.html");
 
 /// O endereço do formulário de teste nesta execução.
-#[cfg(target_os = "macos")]
 pub struct Formulario(pub String);
 
 /// Vazio quando o servidor local não subiu: aí o Safari fica todo bloqueado.
-#[cfg(target_os = "macos")]
 pub fn formulario(app: &AppHandle) -> String {
     let guardado = app.try_state::<Formulario>();
     guardado.map_or_else(String::new, |f| f.0.clone())
@@ -48,7 +46,6 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
     let token = Arc::new(Token::novo()?);
     let (servidor, porta) = escutar()?;
     conexao::gravar(&pasta, porta, &token)?;
-    #[cfg(target_os = "macos")]
     app.manage(Formulario(format!(
         "http://127.0.0.1:{porta}{}",
         conexao::CAMINHO_FORMULARIO
@@ -77,7 +74,6 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
     Ok(())
 }
 
-#[cfg(target_os = "macos")]
 fn ensaiar(app: &AppHandle, qual: &str) {
     // O ensaio não atravessa um pedido de verdade.
     if !app.state::<crate::acompanhamento::EmCurso>().ocupado() {
@@ -91,13 +87,8 @@ fn mostrar_cursor(app: &AppHandle) {
 }
 
 #[cfg(windows)]
-fn ensaiar(_: &AppHandle, _: &str) {
-    log::warn!("o Controlar PC ainda não existe no Windows");
-}
-
-#[cfg(windows)]
-fn mostrar_cursor(app: &AppHandle) {
-    ensaiar(app, "cursor");
+fn mostrar_cursor(_: &AppHandle) {
+    log::warn!("o cursor do tubarão ainda não existe no Windows");
 }
 
 /// O sistema escolhe uma porta livre a cada abertura.

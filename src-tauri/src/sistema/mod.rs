@@ -1,12 +1,17 @@
-//! O que o agente precisa do computador. Cada sistema operacional tem a sua pasta:
-//! para o Windows, basta outra implementação de `Sistema` e de `cofre`.
+//! O que o agente precisa do computador. Cada sistema operacional tem a sua pasta,
+//! com uma implementação de `Sistema` e de `cofre`.
 
 use crate::freio::Freio;
 
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]
-pub use mac::{abrir_pagina, cofre, pedir_permissao, tem_permissao, Mac as Atual};
+pub use mac::{abrir_pagina, cofre, pedir_permissao, sabe_usar, tem_permissao, Mac as Atual};
+
+#[cfg(windows)]
+mod win;
+#[cfg(windows)]
+pub use win::{abrir_pagina, cofre, pedir_permissao, sabe_usar, tem_permissao, Windows as Atual};
 
 /// Um app instalado, ainda não aberto.
 #[derive(Clone, Debug, PartialEq)]
@@ -32,6 +37,7 @@ pub struct Ponto {
 
 /// Onde uma ação vai acontecer. O clique sabe o próprio lugar: veja `Botao`.
 #[derive(Clone, Copy)]
+#[cfg_attr(windows, allow(dead_code, reason = "o cursor chega na etapa 5"))]
 pub enum Alvo<'a> {
     Abrir(&'a Instalado),
     NovoDocumento(&'a App),
@@ -39,6 +45,7 @@ pub enum Alvo<'a> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(windows, allow(dead_code, reason = "a leitura chega na etapa 3"))]
 pub enum Papel {
     Titulo,
     Texto,

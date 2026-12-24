@@ -29,7 +29,8 @@ jobs:
       - run: npm run teste
       # O Rust embute a interface, então ela precisa existir antes.
       - run: npm run web:build
-      - run: npm run teste:rust
+      # Inclui o teste que abre o Bloco de Notas de verdade.
+      - run: cargo test --manifest-path src-tauri/Cargo.toml -- --include-ignored --nocapture
 
   montar:
     runs-on: windows-latest
