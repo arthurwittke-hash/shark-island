@@ -1,0 +1,75 @@
+# Monta a versão Windows em um Windows limpo, abre o app e tira fotos dele.
+# Só guarda o resultado na página da execução. Publicar um Release continua sendo com o dono.
+name: Windows
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run teste
+      # O Rust embute a interface, então ela precisa existir antes.
+      - run: npm run web:build
+      - run: npm run teste:rust
+
+  montar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Conferir que o modelo do tubarão não entrou
+        shell: bash
+        run: |
+          if git ls-files | grep -iE '\.(glb|obj)$|^(modelo-tubarao|public/modelo)/'; then
+            echo "::error::A licença do modelo não permite redistribuir. Veja CREDITOS.md."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run app:windows
+
+      - name: Abrir e fotografar
+        shell: pwsh
+        run: ./.github/conferir-windows.ps1 -Pasta "src-tauri/target/windows/Shark Island" -Fotos fotos
+
+      - name: Guardar o app
+        uses: actions/upload-artifact@v6
+        with:
+          name: SharkIsland-Windows-x64
+          path: src-tauri/target/windows
+          if-no-files-found: error
+
+      - name: Guardar as fotos
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: fotos
+          path: fotos
+          if-no-files-found: ignore

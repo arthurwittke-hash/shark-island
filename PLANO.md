@@ -26,3 +26,19 @@
 3. Água.
 4. Tubarão.
 5. Conferência: testes, `.app`, prints e correções.
+
+## Windows, parte 2: Controlar PC
+
+Uma etapa por vez, cada uma com o seu pull request e o ok do dono antes da próxima.
+
+| Etapa | O que fica pronto |
+|---|---|
+| 1 | O GitHub monta, abre e fotografa a versão Windows |
+| 2 | Botão, aviso, chave no Gerenciador de Credenciais, Parar e abrir apps |
+| 3 | Ler a janela e escrever, só em campo vazio |
+| 4 | Clicar, com Sim ou Não antes |
+| 5 | Cursor do tubarão, atalho de teclado e formulário de teste no Edge |
+
+- **Lê e clica pela Automação da Interface do Windows (UI Automation)**, sem simular mouse nem teclado.
+- **As travas do Mac valem iguais.** Entram na lista de bloqueados: PowerShell, Prompt de Comando, Terminal,
+  Configurações, Editor do Registro, Gerenciador de Tarefas e Explorador de Arquivos.
