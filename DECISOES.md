@@ -122,4 +122,15 @@ Substitui a primeira ideia, de mandar os pedidos a uma sessão do Claude Code. D
 - **As travas olham também o programa por trás do atalho.** O nome muda com o idioma, `cmd.exe` não.
 - **"Está aberto" só depois de ver a janela.** O Windows aceitar o pedido não prova que o app abriu.
 - **A chave fica só no computador** (`CRED_PERSIST_LOCAL_MACHINE`): não segue a conta para outros.
-- **O modelo só conhece as ferramentas que já existem no Windows.** Hoje, só abrir apps.
+- **Lê, escreve e clica pela Automação da Interface**, a mesma que os leitores de tela usam. O mouse e o teclado da
+  pessoa não se mexem, e o app não pede administrador.
+- **Só escreve em campo vazio.** No Windows, muitos campos só aceitam trocar o texto inteiro. Escrever no meio de um
+  documento poderia apagar o que já estava lá.
+- **O Windows não age no app que já estava aberto.** O pedido precisa dizer qual app abrir, para as travas sempre
+  saberem que programa é.
+- **"Novo" é achado pelo Ctrl+N do menu ou pelo botão + das abas**, porque o nome muda com o idioma.
+- **Janelas de comandos são recusadas pelo tipo da janela**, além do nome do app.
+- **O formulário abre no Edge**, que vem no Windows. As outras páginas dele nem são percorridas.
+- **Site instalado como app conta como navegador**: por trás do atalho há o `msedge_proxy` ou o `chrome_proxy`.
+- **O cursor não aponta para o ícone na barra de tarefas** ao abrir um app: o Windows não conta onde ele está. Nessa hora
+  ele espera perto da pílula.

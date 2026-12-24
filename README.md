@@ -14,7 +14,7 @@ Uma pílula preta que nasce do notch do MacBook, com um pedaço de oceano e um t
 
 - Um Mac com macOS 13 ou mais novo. Só foi testado em um MacBook com notch, chip M5 e macOS 27. Sem notch, a
   pílula flutua embaixo da barra de menus.
-- Tem Windows 10 ou 11? Veja [docs/windows.md](docs/windows.md): é uma versão de teste, e o Controlar PC dela só abre apps.
+- Tem Windows 10 ou 11? Veja [docs/windows.md](docs/windows.md): é uma versão de teste.
 - Uns 5 GB livres e uns 15 minutos, quase todos de espera.
 - As duas partes são independentes: dá para usar só uma. A primeira precisa do
   [Claude Code](https://code.claude.com/docs). A segunda, de uma conta Google.

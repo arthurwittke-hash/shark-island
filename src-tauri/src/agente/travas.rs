@@ -1,6 +1,6 @@
 //! Travas garantidas por código. O modelo não tem como desligá-las.
 
-use crate::sistema::{App, Papel};
+use crate::sistema::{App, Papel, ID_DO_NAVEGADOR};
 use crate::texto::{contem_palavras, normalizar};
 
 /// Bancos, pagamentos, investimentos e criptomoedas, por nome do app.
@@ -183,6 +183,14 @@ const NAVEGADORES: &[&str] = &[
     "chromium",
     "edge",
     "microsoft edge",
+    "msedge",
+    "internet explorer",
+    "iexplore",
+    "navegador",
+    "browser",
+    "duckduckgo",
+    "librewolf",
+    "waterfox",
     "brave",
     "brave browser",
     "arc",
@@ -316,9 +324,10 @@ pub fn conferir_app(nome: &str, identificador: &str) -> Result<(), String> {
         })
 }
 
-/// Para ler, preencher e clicar. No Safari, a camada do Mac ainda limita tudo ao formulário de teste.
+/// Para ler, preencher e clicar. No navegador do sistema, a camada dele ainda limita tudo ao
+/// formulário de teste.
 pub fn conferir_formulario(app: &App) -> Result<(), String> {
-    if app.identificador == "com.apple.Safari" {
+    if app.identificador == ID_DO_NAVEGADOR {
         return conferir_app(&app.nome, &app.identificador);
     }
     conferir_janela(app)
@@ -472,13 +481,16 @@ mod testes {
     }
 
     #[test]
-    fn so_o_safari_passa_para_o_formulario() {
+    fn so_o_navegador_do_sistema_passa_para_o_formulario() {
         let app = |nome: &str, identificador: &str| App {
             nome: nome.into(),
             identificador: identificador.into(),
             processo: 1,
         };
-        assert!(conferir_formulario(&app("Safari", "com.apple.Safari")).is_ok());
+        assert!(conferir_formulario(&app("Navegador", ID_DO_NAVEGADOR)).is_ok());
+        // Um site instalado como app também é navegador, mesmo com outro nome.
+        assert!(conferir_formulario(&app("Meu site", "Chrome.x msedge_proxy")).is_err());
+        assert!(conferir_formulario(&app("Meu site", "Chrome.x chrome_proxy")).is_err());
         assert!(conferir_formulario(&app("Google Chrome", "com.google.Chrome")).is_err());
         assert!(conferir_formulario(&app("Terminal", "com.apple.Terminal")).is_err());
     }

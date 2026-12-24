@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::*;
-use crate::sistema::{Botao, CampoDeTela, Instalado};
+use crate::sistema::{Botao, CampoDeTela, Instalado, ID_DO_NAVEGADOR};
 
 /// Um computador de mentira, com a pessoa junto, que anota tudo o que fizeram nele.
 pub struct Falso {
@@ -156,8 +156,8 @@ impl Sistema for Falso {
     fn abrir_formulario(&self) -> Result<App, String> {
         self.anotar("abrir formulário".into());
         Ok(App {
-            nome: "Safari".into(),
-            identificador: "com.apple.Safari".into(),
+            nome: NAVEGADOR.into(),
+            identificador: ID_DO_NAVEGADOR.into(),
             processo: 1,
         })
     }
@@ -243,7 +243,7 @@ fn pergunta_antes_do_clique_que_pode_ter_consequencia() {
 }
 
 #[test]
-fn preenche_o_formulario_no_safari_sem_enviar_nem_usar_senhas() {
+fn preenche_o_formulario_no_navegador_sem_enviar_nem_usar_senhas() {
     let falso = Falso::default();
     let mut maos = Maos::novas(&falso, &falso, &falso.freio);
     let mut usar = |nome, argumentos| maos.atender(chamada(nome, argumentos)).unwrap();
@@ -257,7 +257,7 @@ fn preenche_o_formulario_no_safari_sem_enviar_nem_usar_senhas() {
     let escrever = usar("escrever_texto", json!({ "texto": "x" }));
     assert!(
         escrever.resultado.is_err(),
-        "escrever no Safari segue bloqueado"
+        "escrever fora dos campos do navegador segue bloqueado"
     );
     assert_eq!(
         falso.acoes(),
@@ -293,7 +293,7 @@ fn a_leitura_sai_sem_segredos() {
 
 #[test]
 fn cada_ferramenta_declarada_existe_de_verdade() {
-    for ferramenta in todas() {
+    for ferramenta in declaracoes() {
         let exemplo = json!({ "nome": "x", "texto": "x", "campo": "x", "valor": "x" });
         let pedido = json!({ "nome": ferramenta.nome, "argumentos": exemplo });
         assert!(

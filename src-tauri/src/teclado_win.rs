@@ -1,16 +1,33 @@
 //! A pílula só recebe o teclado enquanto a pessoa escreve um pedido.
-//! O atalho em qualquer app ainda não existe no Windows.
 
 use std::sync::atomic::{AtomicIsize, Ordering};
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
 
+use crate::energia;
 use crate::nativo::painel;
 
 /// A janela que estava em uso antes da pílula.
 static ANTES: AtomicIsize = AtomicIsize::new(0);
+
+/// Control + Alt + S, em qualquer app.
+pub fn criar_atalho(app: &AppHandle) -> Result<(), tauri_plugin_global_shortcut::Error> {
+    let atalho = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyS);
+    app.global_shortcut().on_shortcut(atalho, |app, _, evento| {
+        if evento.state() != ShortcutState::Pressed {
+            return;
+        }
+        // O Windows só deixa trocar a janela em uso logo depois do atalho. Quando o campo
+        // aparecer, já pode ser tarde.
+        if !energia::esta_pausado(app) {
+            pegar(app);
+        }
+        let _ = app.emit("escrever", ());
+    })
+}
 
 #[tauri::command]
 pub fn usar_teclado(app: AppHandle, usar: bool) {

@@ -7,12 +7,27 @@ use super::acompanhante::{Acompanhante, Andamento, Pergunta};
 use super::motor::{Chamada, Declaracao, Falha, Retorno};
 use super::travas;
 use crate::freio::Freio;
-use crate::sistema::{self, Alvo, App, Elemento, Papel, Ponto, Sistema};
+use crate::sistema::{Alvo, App, Elemento, Papel, Ponto, Sistema, NAVEGADOR};
 
+/// O que o modelo lê muda um pouco de um sistema para o outro.
 #[cfg(target_os = "macos")]
-const EXEMPLO_DE_APP: &str = "Nome do app, como 'Editor de Texto'";
+mod descricao {
+    pub const APP: &str = "Nome do app, como 'Editor de Texto'";
+    pub const ESCREVER: &str =
+        "Escreve no ponto do cursor do app atual. Não apaga nada e não aperta Enter.";
+    pub const FORMULARIO: &str =
+        "Abre no Safari o formulário de teste do Shark Island, a única página \
+         que você pode usar. Depois use preencher_campo.";
+}
 #[cfg(windows)]
-const EXEMPLO_DE_APP: &str = "Nome do app, como 'Bloco de Notas'";
+mod descricao {
+    pub const APP: &str = "Nome do app, como 'Bloco de Notas'";
+    pub const ESCREVER: &str = "Escreve no campo vazio do app atual. Se já houver texto, ele \
+                                recusa: use novo_documento antes. Não aperta Enter.";
+    pub const FORMULARIO: &str =
+        "Abre no Microsoft Edge o formulário de teste do Shark Island, a única página \
+         que você pode usar. Depois use preencher_campo.";
+}
 const LIMITE_DE_TEXTO: usize = 5_000;
 const LIMITE_POR_ELEMENTO: usize = 500;
 const LIMITE_DO_CAMPO: usize = 500;
@@ -30,20 +45,13 @@ enum Ferramenta {
     PreencherCampo { campo: String, valor: String },
 }
 
-/// Só o que este sistema já sabe fazer.
 pub fn declaracoes() -> Vec<Declaracao> {
-    let mut lista = todas();
-    lista.retain(|ferramenta| sistema::sabe_usar(ferramenta.nome));
-    lista
-}
-
-fn todas() -> Vec<Declaracao> {
     let texto = |descricao: &str| json!({ "type": "string", "description": descricao });
     vec![
         Declaracao {
             nome: "abrir_app",
             descricao: "Abre um app do computador e passa a trabalhar nele.",
-            parametros: objeto(json!({ "nome": texto(EXEMPLO_DE_APP) })),
+            parametros: objeto(json!({ "nome": texto(descricao::APP) })),
         },
         Declaracao {
             nome: "novo_documento",
@@ -53,8 +61,7 @@ fn todas() -> Vec<Declaracao> {
         },
         Declaracao {
             nome: "escrever_texto",
-            descricao:
-                "Escreve no ponto do cursor do app atual. Não apaga nada e não aperta Enter.",
+            descricao: descricao::ESCREVER,
             parametros: objeto(json!({ "texto": texto("O texto exato a escrever") })),
         },
         Declaracao {
@@ -71,8 +78,7 @@ fn todas() -> Vec<Declaracao> {
         },
         Declaracao {
             nome: "abrir_formulario_de_teste",
-            descricao: "Abre no Safari o formulário de teste do Shark Island, a única página \
-                        que você pode usar. Depois use preencher_campo.",
+            descricao: descricao::FORMULARIO,
             parametros: objeto(json!({})),
         },
         Declaracao {
@@ -223,10 +229,10 @@ impl<'a> Maos<'a> {
     }
 
     fn abrir_formulario(&mut self) -> Result<String, Obstaculo> {
-        self.contar("Abrindo o formulário de teste", "Safari", "web");
+        self.contar("Abrindo o formulário de teste", NAVEGADOR, "web");
         self.mostrar(None)?;
         self.alvo = Some(self.sistema.abrir_formulario()?);
-        Ok("Formulário de teste aberto no Safari.".into())
+        Ok(format!("Formulário de teste aberto no {NAVEGADOR}."))
     }
 
     fn preencher(&self, nome: &str, valor: &str) -> Result<String, Obstaculo> {
@@ -293,7 +299,7 @@ impl<'a> Maos<'a> {
         Ok(app)
     }
 
-    /// Como `janela`, mas aceita o Safari, onde só o formulário de teste existe para o app.
+    /// Como `janela`, mas aceita o navegador do sistema, onde só o formulário de teste existe para o app.
     fn campos(&self) -> Result<&App, String> {
         let app = self.aberto()?;
         travas::conferir_formulario(app)?;

@@ -1,27 +1,32 @@
-//! O computador visto pelo Windows. Por enquanto, só abre apps.
+//! O computador visto pelo Windows.
 
 mod apps;
+mod botao;
+mod campo;
 pub mod cofre;
+mod elemento;
+mod janela;
+mod pagina;
 
 pub use apps::abrir_pagina;
 
 use super::{Alvo, App, Botao, CampoDeTela, Elemento, Instalado, Ponto, Sistema};
 use crate::freio::Freio;
 
-const AINDA_NAO: &str = "Nesta versão do Windows, só sei abrir apps.";
-
-/// O modelo só fica sabendo das ferramentas que existem aqui.
-pub fn sabe_usar(ferramenta: &str) -> bool {
-    ferramenta == "abrir_app"
-}
+/// O único navegador onde o formulário de teste abre.
+pub const NAVEGADOR: &str = "Microsoft Edge";
+/// Como o Menu Iniciar o identifica, com o programa junto: veja `Candidato::instalado`.
+pub const ID_DO_NAVEGADOR: &str = "MSEdge msedge";
 
 pub struct Windows {
     freio: Freio,
+    /// O endereço do formulário de teste: a única página que o app pode usar.
+    formulario: String,
 }
 
 impl Windows {
-    pub fn novo(freio: Freio, _formulario: String) -> Self {
-        Self { freio }
+    pub fn novo(freio: Freio, formulario: String) -> Self {
+        Self { freio, formulario }
     }
 }
 
@@ -39,32 +44,37 @@ impl Sistema for Windows {
         None
     }
 
-    fn novo_documento(&self, _: &App) -> Result<(), String> {
-        Err(AINDA_NAO.into())
+    fn novo_documento(&self, app: &App) -> Result<(), String> {
+        janela::novo_documento(app, &self.freio)
     }
 
-    fn escrever(&self, _: &App, _: &str) -> Result<(), String> {
-        Err(AINDA_NAO.into())
+    fn escrever(&self, app: &App, texto: &str) -> Result<(), String> {
+        janela::escrever(app, texto, &self.freio)
     }
 
-    fn ler_janela(&self, _: &App) -> Result<Vec<Elemento>, String> {
-        Err(AINDA_NAO.into())
+    fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String> {
+        janela::ler(app, &self.formulario, &self.freio)
     }
 
-    fn achar_botao(&self, _: &App, _: &str) -> Result<Box<dyn Botao>, String> {
-        Err(AINDA_NAO.into())
+    fn achar_botao(&self, app: &App, nome: &str) -> Result<Box<dyn Botao>, String> {
+        botao::achar(app, nome, &self.formulario, &self.freio)
     }
 
-    fn achar_campo(&self, _: &App, _: &str) -> Result<Box<dyn CampoDeTela>, String> {
-        Err(AINDA_NAO.into())
+    fn achar_campo(&self, app: &App, nome: &str) -> Result<Box<dyn CampoDeTela>, String> {
+        campo::achar(app, nome, &self.formulario, &self.freio)
     }
 
     fn abrir_formulario(&self) -> Result<App, String> {
-        Err(AINDA_NAO.into())
+        pagina::abrir(&self.formulario, &self.freio)
     }
 
-    fn onde(&self, _: Alvo) -> Option<Ponto> {
-        None
+    fn onde(&self, alvo: Alvo) -> Option<Ponto> {
+        match alvo {
+            Alvo::NovoDocumento(app) | Alvo::Escrever(app) => {
+                janela::onde_escrever(app, &self.freio)
+            }
+            Alvo::Abrir(_) => None,
+        }
     }
 }
 
@@ -74,3 +84,7 @@ pub fn tem_permissao() -> bool {
 }
 
 pub fn pedir_permissao() {}
+
+#[cfg(test)]
+#[path = "testes.rs"]
+mod testes;

@@ -98,13 +98,39 @@ try {
   Start-Sleep -Seconds 10
   Fotografar '7-parada'
 
+  Digitar '^%s' # O atalho, com a pílula recolhida.
+  Exigir ((DonoDoTeclado) -eq $app.Id) 'O atalho não levou o teclado para a pílula.'
+  Fotografar '8-atalho'
+  Digitar '{ESC}'
+  Exigir ((DonoDoTeclado) -ne $app.Id) 'A pílula não devolveu o teclado depois do atalho.'
+
+  node (Join-Path $PSScriptRoot '../scripts/cursor.mjs')
+  Start-Sleep -Milliseconds 1500
+  Fotografar '9-cursor'
+  Exigir ((DonoDoTeclado) -ne $app.Id) 'O cursor do tubarão pegou o teclado.'
+  Start-Sleep -Seconds 6
+
+  node (Join-Path $PSScriptRoot '../scripts/formulario.mjs')
+  $limite = (Get-Date).AddSeconds(90)
+  do {
+    Start-Sleep -Seconds 1
+    $preenchidos = @(Get-Content "$logs/*.log" | Select-String 'preencher_campo: feito').Count
+    if ($preenchidos -eq 1) { Fotografar '10-preenchendo' }
+    $parou = Get-Content "$logs/*.log" | Select-String 'ensaio do formulário parou'
+  } until ($preenchidos -ge 3 -or $parou -or (Get-Date) -gt $limite)
+  Start-Sleep -Seconds 1
+  Fotografar '11-formulario'
+  Exigir ($preenchidos -eq 3) "O formulário parou com $preenchidos de 3 campos."
+  Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 8
+
   $demo = Start-Process node -ArgumentList "`"$Pasta/scripts/demo.mjs`"" -PassThru -NoNewWindow
   $null = $demo.Handle # Sem isto, o código de saída se perde.
   Start-Sleep -Seconds 6
-  Fotografar '8-atividade'
+  Fotografar '12-atividade'
   # A demonstração abre a pílula perto dos 24 segundos, por 5 segundos.
   Start-Sleep -Seconds 21
-  Fotografar '9-aberta'
+  Fotografar '13-aberta'
   if (-not $demo.WaitForExit(60000)) { throw 'A demonstração não terminou.' }
   if ($demo.ExitCode -ne 0) { throw 'A demonstração falhou.' }
   if ($app.HasExited) { throw "O app fechou durante a demonstração (código $($app.ExitCode))." }

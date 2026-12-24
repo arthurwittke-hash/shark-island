@@ -1,30 +1,20 @@
 //! O cursor do tubarão: um desenho numa janela transparente sobre a tela toda.
 //! O mouse de verdade não se mexe, e os cliques atravessam a janela.
 
-use std::time::Duration;
-
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSScreen;
 use objc2_foundation::NSRect;
-use serde::Serialize;
 use tauri::{AppHandle, Emitter, WebviewUrl};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask};
 
 use crate::freio::Freio;
 use crate::nativo::tela;
+use crate::passeio::{Passeio, Ponto, ABAIXO_DA_PILULA, CHEGADA, PAGINA, ROTULO, TITULO};
 use crate::sistema;
 use classe::PainelCursor;
 
-const ROTULO: &str = "cursor";
 /// Acima dos menus abertos (101), onde o app vai clicar.
 const NIVEL: i32 = 102;
-/// Distância abaixo da pílula recolhida onde o cursor nasce e morre.
-const ABAIXO_DA_PILULA: f64 = 44.0;
-/// Onde a demonstração clica, em fração da largura e da altura da tela.
-const ALVOS_DA_DEMONSTRACAO: [(f64, f64); 3] = [(0.24, 0.34), (0.74, 0.46), (0.44, 0.74)];
-
-/// Cobre o esmaecer e a viagem mais longa, para a ação só vir depois do cursor.
-const CHEGADA: Duration = Duration::from_millis(750);
 
 /// A macro traz os próprios imports, por isso mora num módulo separado.
 mod classe {
@@ -39,25 +29,11 @@ mod classe {
     }
 }
 
-#[derive(Clone, Copy, Serialize)]
-struct Ponto {
-    x: f64,
-    y: f64,
-}
-
-#[derive(Clone, Serialize)]
-struct Passeio {
-    casa: Ponto,
-    alvos: Vec<Ponto>,
-    /// Depois dos alvos, voltar para a pílula e sumir.
-    fim: bool,
-}
-
 /// A janela nasce escondida e só aparece durante um passeio.
 pub fn criar(app: &AppHandle) -> tauri::Result<()> {
     PanelBuilder::<_, PainelCursor>::new(app, ROTULO)
-        .url(WebviewUrl::App("cursor.html".into()))
-        .title("Cursor do Shark Island")
+        .url(WebviewUrl::App(PAGINA.into()))
+        .title(TITULO)
         .with_window(|janela| {
             janela
                 .decorations(false)
@@ -92,15 +68,7 @@ pub fn demonstrar(app: &AppHandle) {
             return;
         };
         let tamanho = tela.quadro.size;
-        let alvos = ALVOS_DA_DEMONSTRACAO.iter().map(|(x, y)| Ponto {
-            x: tamanho.width * x,
-            y: tamanho.height * y,
-        });
-        let passeio = Passeio {
-            casa: casa(&tela),
-            alvos: alvos.collect(),
-            fim: true,
-        };
+        let passeio = Passeio::de_demonstracao(casa(&tela), tamanho.width, tamanho.height);
         passear(app, tela.quadro, passeio);
     });
 }

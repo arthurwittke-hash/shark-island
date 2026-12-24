@@ -6,12 +6,17 @@ use crate::freio::Freio;
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]
-pub use mac::{abrir_pagina, cofre, pedir_permissao, sabe_usar, tem_permissao, Mac as Atual};
+pub use mac::{
+    abrir_pagina, cofre, pedir_permissao, tem_permissao, Mac as Atual, ID_DO_NAVEGADOR, NAVEGADOR,
+};
 
 #[cfg(windows)]
 mod win;
 #[cfg(windows)]
-pub use win::{abrir_pagina, cofre, pedir_permissao, sabe_usar, tem_permissao, Windows as Atual};
+pub use win::{
+    abrir_pagina, cofre, pedir_permissao, tem_permissao, Windows as Atual, ID_DO_NAVEGADOR,
+    NAVEGADOR,
+};
 
 /// Um app instalado, ainda não aberto.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,15 +42,20 @@ pub struct Ponto {
 
 /// Onde uma ação vai acontecer. O clique sabe o próprio lugar: veja `Botao`.
 #[derive(Clone, Copy)]
-#[cfg_attr(windows, allow(dead_code, reason = "o cursor chega na etapa 5"))]
 pub enum Alvo<'a> {
+    #[cfg_attr(
+        windows,
+        allow(
+            dead_code,
+            reason = "o Windows não conta onde fica o ícone de cada app"
+        )
+    )]
     Abrir(&'a Instalado),
     NovoDocumento(&'a App),
     Escrever(&'a App),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(windows, allow(dead_code, reason = "a leitura chega na etapa 3"))]
 pub enum Papel {
     Titulo,
     Texto,
@@ -88,13 +98,14 @@ pub trait Sistema {
     fn abrir_app(&self, app: &Instalado) -> Result<App, String>;
     fn app_em_uso(&self) -> Option<App>;
     fn novo_documento(&self, app: &App) -> Result<(), String>;
-    /// Insere no ponto do cursor, sem apagar nada e sem apertar teclas.
+    /// Não apaga nada e não aperta teclas. O Mac insere no ponto do cursor; o Windows só
+    /// aceita um campo vazio.
     fn escrever(&self, app: &App, texto: &str) -> Result<(), String>;
     fn ler_janela(&self, app: &App) -> Result<Vec<Elemento>, String>;
     /// Só aceita um nome exato que apareça uma única vez na janela.
     fn achar_botao(&self, app: &App, nome: &str) -> Result<Box<dyn Botao>, String>;
     fn achar_campo(&self, app: &App, nome: &str) -> Result<Box<dyn CampoDeTela>, String>;
-    /// A única página da internet que o app usa, feita por ele, no Safari.
+    /// A única página da internet que o app usa, feita por ele, no navegador que vem com o sistema.
     fn abrir_formulario(&self) -> Result<App, String>;
     /// `None` quando não dá para saber: nunca é um palpite.
     fn onde(&self, alvo: Alvo) -> Option<Ponto>;

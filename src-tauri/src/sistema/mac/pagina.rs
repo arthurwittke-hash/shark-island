@@ -4,14 +4,13 @@
 use super::apps;
 use super::elemento::Nativo;
 use super::janela;
+use super::ID_DO_NAVEGADOR;
 use crate::freio::Freio;
 use crate::sistema::App;
 
-const SAFARI: &str = "com.apple.Safari";
-
 /// Onde o app procura campos e botões: a janela toda, ou só a página de teste no Safari.
 pub fn raiz(app: &App, formulario: &str, freio: &Freio) -> Result<Nativo, String> {
-    if app.identificador != SAFARI {
+    if app.identificador != ID_DO_NAVEGADOR {
         return janela::em_foco(app, freio);
     }
     // A página pode abrir numa janela nova, por isso a da frente é relida a cada vez.
@@ -60,7 +59,7 @@ pub fn abrir(formulario: &str, freio: &Freio) -> Result<App, String> {
 }
 
 fn ja_na_frente(formulario: &str) -> bool {
-    apps::processo_aberto(SAFARI)
+    apps::processo_aberto(ID_DO_NAVEGADOR)
         .and_then(|processo| janela::da_frente(&Nativo::do_app(processo)))
         .is_some_and(|janela| pagina_de_teste(&janela, formulario).is_some())
 }

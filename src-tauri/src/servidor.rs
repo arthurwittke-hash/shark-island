@@ -10,6 +10,7 @@ use tiny_http::{Method, Request, Response, Server};
 
 use crate::bandeja;
 use crate::conexao::{self, Token};
+use crate::cursor;
 use crate::energia;
 use crate::tradutor::{Novidade, Tradutor};
 
@@ -21,7 +22,7 @@ const FORMULARIO: &str = include_str!("formulario.html");
 /// O endereço do formulário de teste nesta execução.
 pub struct Formulario(pub String);
 
-/// Vazio quando o servidor local não subiu: aí o Safari fica todo bloqueado.
+/// Vazio quando o servidor local não subiu: aí o navegador fica todo bloqueado.
 pub fn formulario(app: &AppHandle) -> String {
     let guardado = app.try_state::<Formulario>();
     guardado.map_or_else(String::new, |f| f.0.clone())
@@ -64,7 +65,7 @@ pub fn iniciar(app: &AppHandle) -> Result<(), Erro> {
             // Quem pausou não quer ver a pílula abrir sozinha.
             Recado::Abrir | Recado::Cursor | Recado::Ensaio(_) if energia::esta_pausado(&app) => {}
             Recado::Ensaio(qual) => ensaiar(&app, qual),
-            Recado::Cursor => mostrar_cursor(&app),
+            Recado::Cursor => cursor::demonstrar(&app),
             Recado::Abrir => {
                 let alvo = app.clone();
                 let _ = app.run_on_main_thread(move || bandeja::exibir(&alvo));
@@ -79,16 +80,6 @@ fn ensaiar(app: &AppHandle, qual: &str) {
     if !app.state::<crate::acompanhamento::EmCurso>().ocupado() {
         let _ = app.emit_to(crate::painel::ROTULO, "ensaio", qual);
     }
-}
-
-#[cfg(target_os = "macos")]
-fn mostrar_cursor(app: &AppHandle) {
-    crate::cursor::demonstrar(app);
-}
-
-#[cfg(windows)]
-fn mostrar_cursor(_: &AppHandle) {
-    log::warn!("o cursor do tubarão ainda não existe no Windows");
 }
 
 /// O sistema escolhe uma porta livre a cada abertura.

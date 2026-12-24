@@ -1,6 +1,6 @@
 SHARK ISLAND PARA WINDOWS 10 E 11 (64 bits)
 
-Versão de teste. O botão "Controlar PC", por enquanto, só abre apps.
+Versão de teste.
 
 
 ANTES DE COMEÇAR
@@ -25,14 +25,19 @@ VER FUNCIONANDO
 
 
 CONTROLAR PC
-Você escreve "abra o Bloco de Notas" e o app abre. Quem entende o pedido
-é o Gemini, do Google, com uma chave grátis da sua conta.
+Você escreve "abra o Bloco de Notas e escreva oi" e o app faz. Quem
+entende o pedido é o Gemini, do Google, com uma chave grátis da sua conta.
 1. Clique na pílula e em "Controlar PC". Leia o aviso e clique em
    "Entendi".
 2. Clique em "Criar chave grátis". No site do Google, entre na sua conta
    e copie a chave. Não ative cobrança.
 3. Cole a chave na pílula e aperte Enter.
-4. Escreva o pedido e aperte Enter.
+4. Escreva o pedido, começando pelo app que ele deve abrir, e aperte
+   Enter.
+
+Ctrl + Alt + S abre a pílula de qualquer lugar. Antes de um clique que
+pode ter consequência, ela pergunta Sim ou Não. Ele só escreve em campo
+vazio e não apaga nada.
 
 O botão "Parar" interrompe na hora. Bancos, senhas, terminais e
 Configurações ficam bloqueados. No plano grátis, o Google pode usar o que
