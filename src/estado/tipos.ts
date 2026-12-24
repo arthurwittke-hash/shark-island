@@ -33,7 +33,7 @@ export interface Registro {
 /** O que o tubarão deve sentir. */
 export type Humor = 'calmo' | 'trabalhando' | 'chamando' | 'comemorando';
 
-/** Uma pergunta de Sim ou Não. Os textos vêm da tela do Mac, não do que o modelo escreveu. */
+/** Uma pergunta de Sim ou Não. Os textos vêm da tela, não do que o modelo escreveu. */
 export interface Pergunta {
   numero: number;
   botao: string;

@@ -1,3 +1,4 @@
+import { TEXTOS } from '../plataforma';
 import type { Aviso } from './avisos';
 import type { Tamanho } from '../pilula/medidas';
 import type { Humor, Novidade, Pergunta, Registro, Tela } from './tipos';
@@ -280,7 +281,7 @@ export interface Resumo {
 
 const TITULOS: Record<Exclude<Tela, 'mar' | 'pergunta'>, Aviso> = {
   aviso: { frase: 'Antes de começar', detalhe: 'Sobre a sua privacidade', icone: 'ler' },
-  chave: { frase: 'Chave do Gemini', detalhe: 'Fica guardada nas Chaves do Mac', icone: 'editar' },
+  chave: { frase: 'Chave do Gemini', detalhe: `Fica guardada ${TEXTOS.cofre}`, icone: 'editar' },
   permissao: { frase: 'Falta uma permissão', detalhe: 'Acessibilidade do macOS', icone: 'atencao' },
   pedido: { frase: 'Controlar PC', detalhe: 'Gemini, plano grátis', icone: 'ajudante' },
 };

@@ -7,8 +7,12 @@ use super::acompanhante::{Acompanhante, Andamento, Pergunta};
 use super::motor::{Chamada, Declaracao, Falha, Retorno};
 use super::travas;
 use crate::freio::Freio;
-use crate::sistema::{Alvo, App, Elemento, Papel, Ponto, Sistema};
+use crate::sistema::{self, Alvo, App, Elemento, Papel, Ponto, Sistema};
 
+#[cfg(target_os = "macos")]
+const EXEMPLO_DE_APP: &str = "Nome do app, como 'Editor de Texto'";
+#[cfg(windows)]
+const EXEMPLO_DE_APP: &str = "Nome do app, como 'Bloco de Notas'";
 const LIMITE_DE_TEXTO: usize = 5_000;
 const LIMITE_POR_ELEMENTO: usize = 500;
 const LIMITE_DO_CAMPO: usize = 500;
@@ -26,13 +30,20 @@ enum Ferramenta {
     PreencherCampo { campo: String, valor: String },
 }
 
+/// Só o que este sistema já sabe fazer.
 pub fn declaracoes() -> Vec<Declaracao> {
+    let mut lista = todas();
+    lista.retain(|ferramenta| sistema::sabe_usar(ferramenta.nome));
+    lista
+}
+
+fn todas() -> Vec<Declaracao> {
     let texto = |descricao: &str| json!({ "type": "string", "description": descricao });
     vec![
         Declaracao {
             nome: "abrir_app",
             descricao: "Abre um app do computador e passa a trabalhar nele.",
-            parametros: objeto(json!({ "nome": texto("Nome do app, como 'Editor de Texto'") })),
+            parametros: objeto(json!({ "nome": texto(EXEMPLO_DE_APP) })),
         },
         Declaracao {
             nome: "novo_documento",

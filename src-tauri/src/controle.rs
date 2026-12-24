@@ -23,7 +23,7 @@ const TAMANHO_DE_CHAVE: std::ops::RangeInclusive<usize> = 20..=300;
 
 #[derive(Default)]
 pub struct Controle {
-    /// Evita consultar as Chaves do macOS a cada pedido.
+    /// Evita consultar o cofre do sistema a cada pedido.
     chave: Mutex<Option<String>>,
 }
 

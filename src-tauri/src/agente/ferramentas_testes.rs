@@ -293,7 +293,7 @@ fn a_leitura_sai_sem_segredos() {
 
 #[test]
 fn cada_ferramenta_declarada_existe_de_verdade() {
-    for ferramenta in declaracoes() {
+    for ferramenta in todas() {
         let exemplo = json!({ "nome": "x", "texto": "x", "campo": "x", "valor": "x" });
         let pedido = json!({ "nome": ferramenta.nome, "argumentos": exemplo });
         assert!(

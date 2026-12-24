@@ -5,7 +5,6 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Wry};
 
-#[cfg(target_os = "macos")]
 use crate::acompanhamento;
 use crate::energia;
 use crate::nativo;
@@ -50,7 +49,6 @@ pub fn exibir(app: &AppHandle) {
 }
 
 fn pausar_ou_continuar(app: &AppHandle, item: &MenuItem<Wry>, pausado: bool) {
-    #[cfg(target_os = "macos")]
     if pausado {
         acompanhamento::parar(app);
     }

@@ -22,6 +22,11 @@ use crate::freio::Freio;
 const PAGINA_DA_PERMISSAO: &str =
     "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility";
 
+/// No Mac, todas as ferramentas funcionam.
+pub fn sabe_usar(_ferramenta: &str) -> bool {
+    true
+}
+
 pub struct Mac {
     freio: Freio,
     /// O endereço do formulário de teste: a única página que o app pode usar.

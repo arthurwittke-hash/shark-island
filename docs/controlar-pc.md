@@ -3,6 +3,8 @@
 Você escreve um pedido na pílula e o Gemini, no plano grátis, escolhe quais ferramentas do
 app usar para cumpri-lo.
 
+Este guia é do Mac. No Windows, por enquanto, ele só abre apps: veja [windows.md](windows.md).
+
 ## Criar a chave sem ativar cobrança
 
 1. Entre em <https://aistudio.google.com/apikey> com a sua conta Google (18 anos ou mais).
@@ -105,7 +107,8 @@ O modelo não consegue desligar nenhuma delas.
 | `src-tauri/src/agente/gemini.rs` | O motor atual |
 | `src-tauri/src/agente/` | Ferramentas, travas e o ciclo do pedido |
 | `src-tauri/src/sistema/mod.rs` | O que o agente precisa do computador |
-| `src-tauri/src/sistema/mac/` | Só macOS. O Windows vai ganhar uma pasta igual |
+| `src-tauri/src/sistema/mac/` | Só macOS |
+| `src-tauri/src/sistema/win/` | Só Windows |
 
 ## Regras do Google
 

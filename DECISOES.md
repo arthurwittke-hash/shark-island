@@ -117,3 +117,9 @@ Substitui a primeira ideia, de mandar os pedidos a uma sessão do Claude Code. D
 - **O GitHub monta e abre o app em um Windows limpo a cada pull request.** Quem escreve o código nem sempre tem um PC.
 - **O resultado fica só na página da execução.** Ele não vira Release sozinho, para o dono testar antes.
 - **O app não pode depender do Visual C++**, que falta em muitos PCs. A montagem falha se isso acontecer.
+- **Os apps vêm da lista do Menu Iniciar**, que junta os da Loja e os comuns. Páginas, manuais e atalhos que não
+  dizem qual programa abrem ficam de fora: as travas não teriam como saber o que seria aberto.
+- **As travas olham também o programa por trás do atalho.** O nome muda com o idioma, `cmd.exe` não.
+- **"Está aberto" só depois de ver a janela.** O Windows aceitar o pedido não prova que o app abriu.
+- **A chave fica só no computador** (`CRED_PERSIST_LOCAL_MACHINE`): não segue a conta para outros.
+- **O modelo só conhece as ferramentas que já existem no Windows.** Hoje, só abrir apps.
