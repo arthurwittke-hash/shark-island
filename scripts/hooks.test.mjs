@@ -55,7 +55,8 @@ describe('hooks', () => {
 
   it('falha em silêncio com o app fechado', () => {
     const nenhuma = join(tmpdir(), 'pasta que nao existe');
-    const chamada = NO_WINDOWS ? hookDoWindows({ ...process.env, APPDATA: nenhuma }) : undefined;
+    const { SystemRoot } = process.env;
+    const chamada = NO_WINDOWS ? hookDoWindows({ SystemRoot, APPDATA: nenhuma }) : undefined;
     const { command, args } = conectar({}, chamada).hooks.Stop[0].hooks[0];
     const [programa, opcoes] = args ? [command, args] : ['/bin/sh', ['-c', command]];
     const saida = execFileSync(programa, opcoes, { input: '{}', env: { ...process.env, HOME: nenhuma } });

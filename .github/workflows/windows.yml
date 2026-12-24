@@ -14,9 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run teste
+      # O Rust embute a interface, então ela precisa existir antes.
+      - run: npm run web:build
+      - run: npm run teste:rust
+
   montar:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
@@ -36,9 +53,7 @@ jobs:
           fi
 
       - run: npm ci
-      - run: npm run teste
       - run: npm run app:windows
-      - run: npm run teste:rust
 
       - name: Abrir e fotografar
         shell: pwsh
