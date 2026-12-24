@@ -441,6 +441,13 @@ mod testes {
     }
 
     #[test]
+    fn pasta_de_nome_parecido_e_de_outro_app() {
+        let pasta = Path::new(r"C:\Apps\Foo");
+        assert!(dentro_de(Path::new(r"c:\apps\foo\bin\Foo.exe"), pasta));
+        assert!(!dentro_de(Path::new(r"C:\Apps\Foobar\Foobar.exe"), pasta));
+    }
+
+    #[test]
     fn nada_do_windows_que_roda_comandos_ou_muda_ajustes_passa() {
         let _com = Com::ligar();
         let liberados: Vec<String> = candidatos()
