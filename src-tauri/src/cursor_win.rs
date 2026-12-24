@@ -121,7 +121,7 @@ fn mover(app: &AppHandle, alvo: Option<sistema::Ponto>, fim: bool) {
             Some((tela, ponto)) => (tela, vec![ponto]),
             None => (da_pilula, Vec::new()),
         };
-        let casa = casa(app, &da_pilula);
+        let casa = casa(app, &tela);
         passear(app, &tela, Passeio { casa, alvos, fim });
     });
 }
@@ -136,6 +136,7 @@ fn principal(app: &AppHandle) -> Option<Tela> {
     Some(Tela::from(&monitor))
 }
 
+/// No alto e no meio da tela do passeio. Na tela principal, é logo abaixo da pílula.
 fn casa(app: &AppHandle, tela: &Tela) -> Ponto {
     let topo = nativo::medidas(app).map_or(0.0, |medidas| medidas.margem_topo);
     Ponto {

@@ -17,14 +17,13 @@ static ANTES: AtomicIsize = AtomicIsize::new(0);
 pub fn criar_atalho(app: &AppHandle) -> Result<(), tauri_plugin_global_shortcut::Error> {
     let atalho = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyS);
     app.global_shortcut().on_shortcut(atalho, |app, _, evento| {
-        if evento.state() != ShortcutState::Pressed {
+        // Pausado, só o ícone perto do relógio traz a pílula de volta.
+        if evento.state() != ShortcutState::Pressed || energia::esta_pausado(app) {
             return;
         }
         // O Windows só deixa trocar a janela em uso logo depois do atalho. Quando o campo
         // aparecer, já pode ser tarde.
-        if !energia::esta_pausado(app) {
-            pegar(app);
-        }
+        pegar(app);
         let _ = app.emit("escrever", ());
     })
 }
