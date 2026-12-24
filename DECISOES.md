@@ -111,3 +111,9 @@ Substitui a primeira ideia, de mandar os pedidos a uma sessão do Claude Code. D
 ## Repositório público
 
 - **O modelo do tubarão fica fora do repositório e do histórico.** A licença permite usar no app, não distribuir o arquivo. Sem ele, o app mostra só o mar.
+
+## Windows, parte 2
+
+- **O GitHub monta e abre o app em um Windows limpo a cada pull request.** Quem escreve o código nem sempre tem um PC.
+- **O resultado fica só na página da execução.** Ele não vira Release sozinho, para o dono testar antes.
+- **O app não pode depender do Visual C++**, que falta em muitos PCs. A montagem falha se isso acontecer.

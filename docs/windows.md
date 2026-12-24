@@ -4,8 +4,9 @@ Versão de teste para Windows 10 e 11 de 64 bits.
 
 | Parte | Situação |
 |---|---|
-| Pílula, tubarão, avisos do Claude Code e ícone perto do relógio | Escrita e montada. **Falta testar num PC** |
-| Controlar PC | Ainda não existe. O botão fica escondido |
+| Abrir a pílula e clicar nela | Testada em um PC, só com o mar |
+| Tubarão, avisos do Claude Code e ícone perto do relógio | Escrita e montada. **Falta testar em um PC** |
+| Controlar PC | Em construção. O botão fica escondido. Veja as etapas no [PLANO.md](../PLANO.md) |
 
 ## Montar no Windows
 
@@ -23,6 +24,16 @@ npm.cmd run app:windows
 ```
 
 O resultado fica em `src-tauri\target\windows\Shark Island`. O que fazer com ele está no `LEIA-ME.txt` de dentro.
+
+## Montar no GitHub
+
+Cada pull request monta o app em um Windows do GitHub, abre, roda a demonstração e tira fotos
+([windows.yml](../.github/workflows/windows.yml)). Para pegar o resultado, com a sua conta do GitHub aberta:
+
+1. Na página do projeto, clique em **Actions** e na execução mais recente de **Windows**.
+2. Embaixo, em **Artifacts**, baixe **SharkIsland-Windows-x64**.
+
+Nada é publicado sozinho: um Release continua sendo feito à mão.
 
 ## Montar no Mac
 
