@@ -3,7 +3,7 @@
 Você escreve um pedido na pílula e o Gemini, no plano grátis, escolhe quais ferramentas do
 app usar para cumpri-lo.
 
-Este guia é do Mac. No Windows, por enquanto, ele só abre apps: veja [windows.md](windows.md).
+Este guia foi escrito para o Mac. O que muda no Windows está em [No Windows](#no-windows).
 
 ## Criar a chave sem ativar cobrança
 
@@ -49,6 +49,22 @@ Antes de abrir um app, criar um documento, escrever ou clicar, o cursor azul vai
 desenho: não mexe no seu mouse, e os seus cliques passam por ele. Quando o app não sabe a posição
 (um app fora do Dock, por exemplo), o cursor espera perto da pílula.
 
+## No Windows
+
+| | Mac | Windows |
+|---|---|---|
+| Atalho | Control + Option + S | Ctrl + Alt + S |
+| Permissão | Acessibilidade, nos Ajustes | Nenhuma |
+| Chave | Chaves do Mac | Gerenciador de Credenciais |
+| Escrever | No ponto do cursor | Só em campo vazio |
+| App do pedido | O que está na frente ou o que o pedido abrir | Só o que o pedido abrir |
+| Formulário de teste | Safari | Microsoft Edge |
+
+- Comece o pedido pelo app: "abra o Bloco de Notas e escreva oi".
+- Se o Bloco de Notas perguntar se salva o texto anterior, o pedido para e a decisão fica com você.
+- Word e outros editores grandes podem não aceitar a escrita. O app avisa em vez de dizer que escreveu.
+- Um app aberto como administrador não pode ser lido nem alterado.
+
 ## Modelo e limites
 
 Embaixo do campo do pedido há três opções, e a sua escolha fica guardada:
@@ -88,7 +104,7 @@ O modelo não consegue desligar nenhuma delas.
   automação, Ajustes e o próprio Shark Island. A lista vai por nome, então um app desconhecido
   pode escapar.
 - **Navegadores**: podem ser abertos, mas a página não é lida nem alterada. A única exceção é o formulário
-  de teste do próprio app, no Safari, reconhecido pelo endereço exato.
+  de teste do próprio app, no Safari ou no Edge, reconhecido pelo endereço exato.
 - **Preencher não apaga**: só campos vazios são preenchidos, e o app confere o cursor antes e o texto depois.
 - **Campos de senha** são pulados na leitura e recusados na escrita.
 - **O que parece chave, código de 6 números ou cartão** é trocado por `[oculto]` antes de sair.
@@ -97,7 +113,7 @@ O modelo não consegue desligar nenhuma delas.
 - **Escrever não apaga**: se há texto selecionado, o cursor vai para o fim dele.
 - **"Pronto" depende do que as ferramentas fizeram**, não do que o modelo diz.
 - **No máximo 12 passos** por pedido.
-- **A chave** fica nas Chaves do Mac. O log guarda só o nome da ferramenta e se deu certo.
+- **A chave** fica nas Chaves do Mac ou no Gerenciador de Credenciais do Windows. O log guarda só o nome da ferramenta e se deu certo.
 
 ## Onde fica cada parte
 

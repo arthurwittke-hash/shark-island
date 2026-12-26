@@ -13,6 +13,7 @@ mod freio;
 mod mouse;
 mod nativo;
 mod painel;
+mod passeio;
 mod servidor;
 mod sistema;
 #[cfg_attr(windows, path = "teclado_win.rs")]
@@ -21,7 +22,7 @@ mod texto;
 mod tradutor;
 
 use log::LevelFilter;
-use tauri::{AppHandle, Builder, Manager, RunEvent, Wry};
+use tauri::{AppHandle, Builder, Manager, RunEvent};
 use tauri_plugin_log::{Target, TargetKind};
 
 fn main() {
@@ -30,13 +31,36 @@ fn main() {
         return;
     }
 
-    let comum = Builder::default()
+    let construtor = Builder::default();
+    #[cfg(target_os = "macos")]
+    let construtor = construtor.plugin(tauri_nspanel::init());
+    let app = construtor
         .plugin(registro())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(mouse::AreaClicavel::default())
         .manage(energia::Energia::default())
         .manage(controle::Controle::default())
-        .manage(acompanhamento::EmCurso::default());
-    let app = completar(comum)
+        .manage(acompanhamento::EmCurso::default())
+        .invoke_handler(tauri::generate_handler![
+            painel::obter_medidas,
+            mouse::definir_area,
+            energia::obter_desenho,
+            registrar_erro,
+            teclado::usar_teclado,
+            controle::aviso_aceito,
+            controle::aceitar_aviso,
+            controle::ver_preparo,
+            controle::guardar_chave,
+            controle::apagar_chave,
+            controle::abrir_pagina_da_chave,
+            controle::pedir_permissao,
+            controle::controlar_pc,
+            acompanhamento::parar_pedido,
+            acompanhamento::responder_pergunta,
+            cursor::recolher_cursor,
+            ensaio::ensaiar_pergunta,
+            ensaio::ensaiar_formulario,
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -66,69 +90,12 @@ fn main() {
     });
 }
 
-/// Junta o que só existe em um dos sistemas.
-#[cfg(target_os = "macos")]
-fn completar(comum: Builder<Wry>) -> Builder<Wry> {
-    comum
-        .plugin(tauri_nspanel::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![
-            painel::obter_medidas,
-            mouse::definir_area,
-            energia::obter_desenho,
-            registrar_erro,
-            teclado::usar_teclado,
-            controle::aviso_aceito,
-            controle::aceitar_aviso,
-            controle::ver_preparo,
-            controle::guardar_chave,
-            controle::apagar_chave,
-            controle::abrir_pagina_da_chave,
-            controle::pedir_permissao,
-            controle::controlar_pc,
-            acompanhamento::parar_pedido,
-            acompanhamento::responder_pergunta,
-            cursor::recolher_cursor,
-            ensaio::ensaiar_pergunta,
-            ensaio::ensaiar_formulario,
-        ])
-}
-
-#[cfg(windows)]
-fn completar(comum: Builder<Wry>) -> Builder<Wry> {
-    comum.invoke_handler(tauri::generate_handler![
-        painel::obter_medidas,
-        mouse::definir_area,
-        energia::obter_desenho,
-        registrar_erro,
-        teclado::usar_teclado,
-        controle::aviso_aceito,
-        controle::aceitar_aviso,
-        controle::ver_preparo,
-        controle::guardar_chave,
-        controle::apagar_chave,
-        controle::abrir_pagina_da_chave,
-        controle::pedir_permissao,
-        controle::controlar_pc,
-        acompanhamento::parar_pedido,
-        acompanhamento::responder_pergunta,
-        ensaio::ensaiar_pergunta,
-        ensaio::ensaiar_formulario,
-    ])
-}
-
-#[cfg(target_os = "macos")]
 fn preparar_controle(app: &AppHandle) -> tauri::Result<()> {
     cursor::criar(app)?;
     // Outro app pode já usar o atalho. O campo continua acessível com o mouse.
     if let Err(erro) = teclado::criar_atalho(app) {
         log::error!("atalho não registrado: {erro}");
     }
-    Ok(())
-}
-
-#[cfg(windows)]
-fn preparar_controle(_: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 

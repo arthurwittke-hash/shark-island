@@ -8,7 +8,6 @@ mod travas;
 
 pub use acompanhante::{Acompanhante, Andamento, Pergunta};
 pub use ferramentas::{declaracoes, Maos};
-#[cfg(target_os = "macos")]
 pub use travas::campo_sigiloso;
 #[cfg(all(test, windows))]
 pub use travas::conferir_app;

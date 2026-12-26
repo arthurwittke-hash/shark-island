@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use windows::core::{w, HSTRING, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Storage::EnhancedStorage::PKEY_Link_TargetParsingPath;
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows::Win32::System::Com::{
@@ -21,8 +22,9 @@ use windows::Win32::UI::Shell::{
     SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, EnumWindows, GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow,
-    SW_SHOWNORMAL,
+    EnumChildWindows, EnumWindows, GetClassNameW, GetWindowLongPtrW, GetWindowRect,
+    GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow, GWL_EXSTYLE, SW_SHOWNORMAL,
+    WS_EX_TOOLWINDOW,
 };
 
 use crate::freio::Freio;
@@ -36,6 +38,8 @@ const ESPERA_POR_JANELA_NOVA: Duration = Duration::from_secs(4);
 const ENTRE_OLHADAS: Duration = Duration::from_millis(200);
 const MAXIMO_DE_SUGESTOES: usize = 5;
 const MAXIMO_DO_CAMINHO: usize = 1024;
+/// Os apps da Loja moram dentro de uma janela destas, que pertence ao Windows.
+const MOLDURA_DA_LOJA: &str = "ApplicationFrameWindow";
 /// O `ShellExecute` devolve um número acima deste quando dá certo.
 const ULTIMO_ERRO: isize = 32;
 
@@ -297,6 +301,12 @@ fn dentro_de(caminho: &Path, pasta: &Path) -> bool {
     minusculo(caminho).starts_with(minusculo(pasta))
 }
 
+/// O programa que o processo está rodando.
+#[cfg(test)]
+pub fn programa_do(processo: u32) -> Option<PathBuf> {
+    Processo::abrir(processo)?.programa()
+}
+
 struct Processo(HANDLE);
 
 impl Processo {
@@ -333,7 +343,7 @@ impl Drop for Processo {
     }
 }
 
-fn processo_da(janela: HWND) -> u32 {
+pub fn processo_da(janela: HWND) -> u32 {
     let mut processo = 0;
     unsafe { GetWindowThreadProcessId(janela, Some(&mut processo)) };
     processo
@@ -359,6 +369,71 @@ unsafe extern "system" fn guardar_janela(janela: HWND, destino: LPARAM) -> windo
     // Seguro: `janelas` e `filhas` entregam um vetor que vive até a contagem acabar.
     unsafe { &mut *(destino.0 as *mut Vec<HWND>) }.push(janela);
     true.into()
+}
+
+/// O nome que o Windows dá ao tipo de janela.
+pub fn classe(janela: HWND) -> String {
+    let mut texto = [0_u16; 256];
+    let letras = unsafe { GetClassNameW(janela, &mut texto) };
+    String::from_utf16_lossy(&texto[..letras.max(0) as usize])
+}
+
+/// A janela do processo que está na frente das outras dele.
+pub fn janela_do_processo(processo: u32) -> Option<HWND> {
+    janelas().into_iter().find(|janela| {
+        let na_moldura = || {
+            classe(*janela) == MOLDURA_DA_LOJA
+                && filhas(*janela)
+                    .into_iter()
+                    .any(|filha| processo_da(filha) == processo)
+        };
+        (processo_da(*janela) == processo || na_moldura()) && serve_para_trabalhar(*janela)
+    })
+}
+
+/// O mesmo, pelo nome do arquivo do programa, sem o ".exe".
+pub fn janela_do_programa(nome: &str) -> Option<HWND> {
+    janelas().into_iter().find(|janela| {
+        let programa = Processo::abrir(processo_da(*janela)).and_then(|dono| dono.programa());
+        let igual = programa
+            .as_deref()
+            .and_then(Path::file_stem)
+            .is_some_and(|arquivo| arquivo.eq_ignore_ascii_case(nome));
+        igual && serve_para_trabalhar(*janela)
+    })
+}
+
+/// Dicas, sombras e janelas que o Windows mantém escondidas também contam como "à vista".
+fn serve_para_trabalhar(janela: HWND) -> bool {
+    let auxiliar = unsafe { GetWindowLongPtrW(janela, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW.0;
+    let mut escondida = 0_u32;
+    let destino = (&raw mut escondida).cast();
+    let tamanho = size_of::<u32>() as u32;
+    let _ = unsafe { DwmGetWindowAttribute(janela, DWMWA_CLOAKED, destino, tamanho) };
+    let mut lugar = RECT::default();
+    let _ = unsafe { GetWindowRect(janela, &mut lugar) };
+    auxiliar == 0 && escondida == 0 && lugar.right > lugar.left && lugar.bottom > lugar.top
+}
+
+/// Só para o formulário de teste. O endereço é feito pelo nosso servidor, nunca pelo modelo.
+pub fn abrir_no_edge(formulario: &str, freio: &Freio) -> Result<(), String> {
+    // Na primeira vez, as boas-vindas do Edge cobririam a página.
+    let argumentos = HSTRING::from(format!("--no-first-run \"{formulario}\""));
+    freio
+        .aguardar(PRAZO_PARA_ABRIR, move || {
+            let _com = Com::ligar();
+            let mut pedido = SHELLEXECUTEINFOW {
+                cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+                fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI,
+                lpFile: w!("msedge.exe"),
+                lpParameters: PCWSTR(argumentos.as_ptr()),
+                nShow: SW_SHOWNORMAL.0,
+                ..Default::default()
+            };
+            unsafe { ShellExecuteExW(&mut pedido) }
+        })
+        .and_then(Result::ok)
+        .ok_or_else(|| "O Windows não abriu o Microsoft Edge.".into())
 }
 
 /// Só para endereços fixos do nosso código.
@@ -389,8 +464,6 @@ impl Drop for Com {
 
 #[cfg(test)]
 mod testes {
-    use windows::Win32::System::Threading::{TerminateProcess, PROCESS_TERMINATE};
-
     use super::*;
     use crate::agente::conferir_app;
 
@@ -441,6 +514,13 @@ mod testes {
     }
 
     #[test]
+    fn pasta_de_nome_parecido_e_de_outro_app() {
+        let pasta = Path::new(r"C:\Apps\Foo");
+        assert!(dentro_de(Path::new(r"c:\apps\foo\bin\Foo.exe"), pasta));
+        assert!(!dentro_de(Path::new(r"C:\Apps\Foobar\Foobar.exe"), pasta));
+    }
+
+    #[test]
     fn nada_do_windows_que_roda_comandos_ou_muda_ajustes_passa() {
         let _com = Com::ligar();
         let liberados: Vec<String> = candidatos()
@@ -468,22 +548,5 @@ mod testes {
             });
             assert_eq!(escapou, None, "{perigoso}");
         }
-    }
-
-    #[test]
-    #[ignore = "abre e fecha o Bloco de Notas de verdade"]
-    fn abre_o_bloco_de_notas() {
-        let freio = Freio::default();
-        let instalado = achar("Bloco de Notas", &freio).unwrap();
-        println!("{instalado:?}");
-        let app = abrir(&instalado, &freio).unwrap();
-        let programa = Processo::abrir(app.processo as u32).unwrap().programa();
-        let programa = programa.unwrap().to_string_lossy().to_lowercase();
-        unsafe {
-            let processo = OpenProcess(PROCESS_TERMINATE, false, app.processo as u32).unwrap();
-            TerminateProcess(processo, 0).unwrap();
-            let _ = CloseHandle(processo);
-        }
-        assert!(programa.ends_with("notepad.exe"), "{programa}");
     }
 }

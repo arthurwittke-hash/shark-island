@@ -35,4 +35,4 @@ avise que o Rust não foi compilado nem testado. No Mac do dono, use `./npm` no 
 ## Windows
 
 A parte 1 (a pílula) foi testada em um PC e aprovada. A parte 2, o Controlar PC no Windows, segue as etapas do
-[PLANO.md](PLANO.md): cada uma só começa depois que o dono aprovar a anterior.
+[PLANO.md](PLANO.md). As cinco foram testadas em um PC e aprovadas.

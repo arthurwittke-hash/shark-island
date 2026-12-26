@@ -6,8 +6,7 @@ Versão de teste para Windows 10 e 11 de 64 bits.
 |---|---|
 | Abrir a pílula, clicar nela e sair | Testada em um PC, só com o mar |
 | Tubarão e avisos do Claude Code | Escrita e montada. **Falta testar em um PC** |
-| Controlar PC: abrir apps | Escrita. **Falta testar em um PC** |
-| Controlar PC: ler, escrever e clicar | Em construção. Veja as etapas no [PLANO.md](../PLANO.md) |
+| Controlar PC | Testado em um PC, com o Gemini. **Falta testar com dois monitores e com o app pausado** |
 
 ## Montar no Windows
 
@@ -54,8 +53,8 @@ Sai uma pasta e um `.zip`, em `src-tauri/target/windows`.
 
 ## O que muda em relação ao Mac
 
-- O Controlar PC, por enquanto, só abre apps. A chave fica no Gerenciador de Credenciais do Windows, e não há
-  permissão para ligar nem atalho de teclado. O resto está em [controlar-pc.md](controlar-pc.md).
+- No Controlar PC, a chave fica no Gerenciador de Credenciais e não há permissão para ligar. As outras diferenças
+  estão em [controlar-pc.md](controlar-pc.md#no-windows).
 - Não há notch: a pílula flutua no alto da tela principal, no meio.
 - Os avisos do Claude Code chegam pelo `cmd` e pelo `curl` que já vêm no Windows, chamados pelo caminho completo.
 - O app não tem certificado pago, então o Windows avisa que não o conhece.

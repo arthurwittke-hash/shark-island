@@ -29,7 +29,8 @@
 
 ## Windows, parte 2: Controlar PC
 
-Uma etapa por vez, cada uma com o seu pull request e o ok do dono antes da próxima.
+As etapas 1 e 2 tiveram, cada uma, o seu pull request. As etapas 3, 4 e 5 foram feitas juntas, a pedido do
+dono, com um teste só no fim.
 
 | Etapa | O que fica pronto |
 |---|---|

@@ -19,7 +19,7 @@ pub const CAMINHO_CURSOR: &str = "/cursor";
 pub const CAMINHO_PERGUNTA: &str = "/pergunta";
 /// Dispara o ensaio do formulário de teste.
 pub const CAMINHO_PREENCHER: &str = "/preencher";
-/// A página do formulário de teste. É a única rota sem token: o Safari não tem como mandá-lo.
+/// A página do formulário de teste. É a única rota sem token: o navegador não tem como mandá-lo.
 pub const CAMINHO_FORMULARIO: &str = "/formulario";
 
 pub struct Token(String);
