@@ -6,7 +6,7 @@ Versão de teste para Windows 10 e 11 de 64 bits.
 |---|---|
 | Abrir a pílula, clicar nela e sair | Testada em um PC, só com o mar |
 | Tubarão e avisos do Claude Code | Escrita e montada. **Falta testar em um PC** |
-| Controlar PC | Escrito e conferido no Windows do GitHub, sem o Gemini. **Falta testar em um PC** |
+| Controlar PC | Testado em um PC, com o Gemini. **Falta testar com dois monitores e com o app pausado** |
 
 ## Montar no Windows
 
